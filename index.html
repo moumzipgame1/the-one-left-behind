@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>남은 사람</title>
+<style>
+:root{--bg:#efe9df;--fg:#3a342d;--mut:#867c70;--pan:#f8f4ed;--line:#ddd3c4;--acc:#5f8c80;--key:#8a6a4a;--ok:#5f8f78;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body.t2{--bg:#e2ddd3;--fg:#2f2b26;--mut:#7c756b;--pan:#eeeae2;--line:#cfc7b9;--acc:#5a8278;--key:#7a5f45;--ok:#5a8476}
+body.t3{--bg:#cfd3cd;--fg:#24272a;--mut:#6f7670;--pan:#dde0db;--line:#b7beb7;--acc:#4f7a72;--key:#6a5a48;--ok:#4f7d7a}
+body.t4{--bg:#121513;--fg:#d6ddd8;--mut:#839089;--pan:#191d1b;--line:#2b322e;--acc:#8fc4b4;--key:#c9a77c;--ok:#7fb39c}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
+#app{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:14px 16px 48px}
+#bg{position:fixed;inset:0;z-index:0;background-size:cover;background-position:center;filter:blur(9px);transform:scale(1.08);opacity:0;transition:opacity .8s}
+#bg::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:.8}
+#scene{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border:1px solid var(--line);border-radius:8px;margin:12px 0 0;background:#0d1114}
+#scene[hidden]{display:none}
+
+.eimg{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;margin:0 0 16px}
+#timg{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;margin:0 0 20px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--key);outline-offset:2px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding-bottom:8px}
+header .t{font-size:13px;color:var(--mut);letter-spacing:.04em;line-height:1.4}
+header .t b{display:block;color:var(--fg);font-size:15px;letter-spacing:.02em}
+#place{font-size:22px;font-weight:700;margin:14px 0 0}
+#desc{margin:2px 0 12px;color:var(--mut);font-size:15px}
+#log{background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:12px 14px;height:36vh;min-height:190px;overflow-y:auto}
+#log p{margin:0 0 10px;white-space:pre-line;opacity:.55}
+#log p.new{opacity:1}
+#log p.sys{color:var(--key);font-size:14px}
+#log p.new:not(.sys){border-left:3px solid var(--acc);padding-left:10px}
+.lbl{font-size:12px;color:var(--mut);letter-spacing:.1em;margin:14px 0 6px}
+.wrap{display:flex;flex-wrap:wrap;gap:8px}
+.btn,#spots button,.chip{background:var(--pan);border:1px solid var(--line);border-radius:6px;padding:8px 12px;text-align:left}
+#spots button:hover,.btn:hover,.chip:hover{border-color:var(--key)}
+#moves button{background:transparent;border:1px dashed var(--key);color:var(--key);border-radius:999px;padding:7px 14px}
+#chp{display:none;flex-direction:column;gap:8px;margin:14px 0}
+#chp.on{display:flex}
+#chp .btn{border-color:var(--acc)}
+.chip.sel{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+#selbar{display:none;margin-top:10px;font-size:14px;color:var(--acc)}
+#selbar.on{display:block}
+.panel{display:none;margin:12px 0;padding:12px;border:1px solid var(--acc);border-radius:8px;background:var(--pan)}
+.panel.on{display:block}
+#codein{font:inherit;width:9em;padding:6px 8px;margin:0 8px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--fg);letter-spacing:.25em;text-align:center}
+.pad{display:grid;grid-template-columns:repeat(3,56px);gap:6px;margin:10px 0}
+.pad button{height:46px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-weight:600}
+.pad button:active{background:var(--key);color:#fff}
+.disp{font:600 20px/1 ui-monospace,Menlo,monospace;letter-spacing:.4em;min-height:24px}
+.bottles{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.bottles button{width:92px;padding:8px 4px;border:1px solid var(--line);border-radius:6px 6px 14px 14px;background:var(--bg);text-align:center;font-size:13px;line-height:1.4}
+.bottles button b{display:block;font-size:20px}
+.bottles button.used{opacity:.3}
+details{margin-top:12px;border:1px solid var(--line);border-radius:8px;background:var(--pan)}
+summary{cursor:pointer;padding:10px 14px;font-weight:600}
+#notes{list-style:none;margin:0;padding:0 10px 10px}
+#notes li{margin:0 0 6px}
+#notes button{width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:6px;padding:6px 8px;font-size:15px;color:var(--fg)}
+#notes button:hover{border-color:var(--line)}
+#notes button.sel{border-color:var(--acc)}
+#ceil{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:40;font-size:13px;color:var(--mut);letter-spacing:.08em;opacity:0;pointer-events:none;transition:opacity .6s;white-space:nowrap}
+#ceil.on{opacity:.9}
+.ceil{color:var(--mut);font-size:13px;letter-spacing:.06em;opacity:.75}
+.knit{font-family:ui-monospace,Menlo,monospace;letter-spacing:.25em;background:var(--pan);border:1px dashed var(--line);border-radius:6px;padding:8px 10px;display:block}
+.boxes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.boxes .bx{border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--pan);font-size:14px}.boxes .bx b{display:block;margin-bottom:4px}
+.faint{color:var(--mut);opacity:.6;filter:blur(.35px)}
+.msg{align-self:flex-end;max-width:80%;background:var(--acc);color:#fff;border-radius:14px 14px 4px 14px;padding:6px 12px;margin:0 0 10px auto;width:fit-content;font-size:15px}
+.msg.cold{background:var(--line);color:var(--fg)}
+.ghost{display:inline-block;width:1em;margin-left:-1em;opacity:.5;filter:blur(.6px);transform:translate(.2em,.06em);pointer-events:none;user-select:none}
+@media(prefers-reduced-motion:reduce){.ghost{filter:none}}
+#rc{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;z-index:20}
+#rc .card{background:var(--pan);border:1px solid var(--ok);border-radius:12px;padding:16px 22px;max-width:340px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.2)}
+#rc .t{font-size:13px;letter-spacing:.2em;color:var(--ok);font-weight:700}
+#rc .q{margin:8px 0 4px;font-size:17px}
+#rc .w{font-size:14px;color:var(--mut)}
+#rc.show{animation:rc 2.8s ease forwards}
+#rc.show .card{animation:rcc 2.8s ease forwards}
+#chill{position:fixed;inset:0;pointer-events:none;z-index:19;background:radial-gradient(ellipse at center,transparent 40%,rgba(40,60,80,.38));opacity:0}
+#chill.show{animation:ch 2.8s ease forwards}
+@keyframes rc{0%{opacity:0}12%{opacity:1}78%{opacity:1}100%{opacity:0}}
+@keyframes rcc{0%{transform:translateY(8px) scale(.98)}12%{transform:none}100%{transform:translateY(-6px)}}
+@keyframes ch{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){#rc.show,#rc.show .card,#chill.show{animation-duration:.01s}}
+#notes .then{display:block;font-size:13px;color:var(--mut)}
+.dots{display:grid;grid-template-columns:repeat(3,64px);gap:14px;margin:12px 0;padding:14px;border-radius:14px;background:#1b1d21;width:fit-content}
+.dots button{width:64px;height:64px;border-radius:50%;border:2px solid #3a3d44;background:#26292f;color:transparent}
+.dots button.on{background:#6b7a8f;border-color:#9fb1c8}
+.dots.lit button.s1{box-shadow:0 0 0 6px rgba(220,220,200,.55) inset}
+.dots.lit button.s2{box-shadow:0 0 0 6px rgba(220,220,200,.3) inset}
+.photos{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.photos button{width:120px;min-height:86px;border:6px solid #f4f1ea;border-bottom-width:18px;background:#d9d2c6;color:#3a332c;font-size:12px;line-height:1.4;padding:6px;text-align:left;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.photos button.used{opacity:.3}
+.used{display:inline-block;margin-left:6px;font-size:12px;color:var(--ok);border:1px solid var(--ok);border-radius:3px;padding:0 5px;white-space:nowrap}
+table.grid{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+table.grid td,table.grid th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:middle}
+table.grid tr.on{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.seg{display:inline-flex;gap:4px;flex-wrap:wrap}
+.seg button{padding:4px 8px;border:1px solid var(--line);border-radius:4px;background:var(--bg);font-size:13px}
+.seg button.on{border-color:var(--acc);color:var(--acc);font-weight:700}
+.strip{display:flex;gap:6px;align-items:center;margin:4px 0}
+.strip button.s{flex:1;text-align:center;padding:6px;border:1px solid var(--line);border-radius:3px;background:var(--bg)}
+.strip button.s.used{opacity:.3}
+.phone{border:2px solid var(--fg);border-radius:22px;padding:14px;max-width:380px;background:var(--bg)}
+.phone .tabs{display:flex;gap:6px;margin-bottom:10px}
+.phone .tabs button{flex:1;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--pan)}
+.phone .tabs button.on{border-color:var(--acc);color:var(--acc);font-weight:700}
+.chk{display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line);font-size:14px}
+.chk button{margin-left:auto;padding:4px 10px;border:1px solid var(--line);border-radius:4px;background:var(--pan);font-size:13px}
+.chk button.on{border-color:var(--ok);color:var(--ok)}
+.act{font-weight:700;color:var(--acc)}
+.doc{border:1px solid var(--line);background:var(--pan);padding:14px 16px;border-radius:6px;margin:12px 0;font-size:15px}
+.doc h3{margin:0 0 4px;font-size:18px}
+.doc .by{font-size:12px;color:var(--mut);margin-bottom:10px}
+.ntip{font-size:13px;color:var(--mut);padding:0 18px 4px}
+.row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.ov{position:fixed;inset:0;z-index:5;background:var(--bg);display:none;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 8vh) 22px 40px}
+.ov.on{display:block}
+.ov>div{max-width:540px;margin:0 auto}
+.ov h2{font-size:34px;margin:0 0 4px;letter-spacing:.12em}
+.sub{color:var(--mut);margin:0 0 22px}
+.q{color:var(--mut);font-size:15px}
+.tag{display:inline-block;border:1px solid var(--acc);color:var(--acc);padding:0 8px;border-radius:3px;font-size:13px}
+#card{cursor:pointer;text-align:center;padding-top:calc(env(safe-area-inset-top,0px) + 28vh)}
+#card .big{font-size:28px;font-weight:700;letter-spacing:.08em;margin:6px 0}
+#card .slp{font-size:18px;color:var(--acc);margin-top:18px}
+table.res{width:100%;border-collapse:collapse;font-size:15px;margin:10px 0}
+table.res td{border-bottom:1px solid var(--line);padding:7px 4px;vertical-align:top}
+.okc{color:var(--ok);font-weight:600}.noc{color:var(--acc);font-weight:600}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.slots div{border:1px dashed var(--line);border-radius:6px;padding:12px;color:var(--mut)}
+.slots div.got{border-style:solid;color:var(--fg)}
+.mut{color:var(--mut);font-size:14px}
+.kstat{margin:14px 0 0;font-size:14px;color:var(--key)}.kstat b{font-weight:700}
+</style></head><body>
+<div id="bg"></div><div id="app">
+<header><div class="t"><b id="htitle">온보딩</b><span id="hsub"></span></div><button class="btn" id="hintb">힌트</button></header>
+<img id="scene" alt="" hidden><div id="place"></div><p id="desc"></p>
+<div id="log" aria-live="polite"></div>
+<div class="panel" id="codep"><div id="codeh"></div><div id="codebox"></div></div>
+<div class="panel" id="ordp"></div>
+<div id="acts"><div class="lbl">조사하기</div><div class="wrap" id="spots"></div><div id="mw"><div class="lbl">이동</div><div class="wrap" id="moves"></div></div></div>
+<div id="chp"></div>
+<div class="lbl">가방</div><div class="wrap" id="inv"></div>
+<div id="selbar"></div>
+<details id="nd"><summary>단서 노트 <span id="nc"></span></summary><p class="ntip">단서를 누른 뒤 인물을 누르면 그 단서를 제시합니다. 실제로 쓰인 단서에는 '회수됨'이 붙습니다.</p><ul id="notes"></ul></details>
+<details id="bd"><summary>분류 상자</summary><div id="boxv" class="boxes"></div></details>
+<div class="row"><button class="btn" id="reset">처음부터</button></div>
+</div>
+
+<div class="ov on" id="title"><div>
+<img id="timg" src="img/title.webp" alt="" onerror="this.remove()">
+<h2>남은 사람</h2><p class="sub">THE ONE LEFT BEHIND</p>
+<p>혼자 살다 죽은 노인의 집.<br>그런데 냉장고에는 이틀 전 산 우유가 있다.</p>
+<p class="q">심리 공포 미스터리 · 약 90분 · 고독사, 가정 폭력(간접 묘사), 죽음이 나옵니다.</p>
+<p class="kstat" id="kstat" style="display:none"></p>
+<div class="row"><button class="btn" id="start">새로 시작</button><button class="btn" id="cont" style="display:none">이어하기</button><button class="btn" id="gal">엔딩 도감</button></div>
+</div></div>
+<div class="ov" id="card"><div><p class="tag" id="cardtag"></p><div class="big" id="cardname"></div><div class="slp" id="cardslp"></div><p class="q" style="margin-top:40px">화면을 눌러 계속</p></div></div>
+<div class="ov" id="endv"><div id="endc"></div></div>
+<div id="ceil"></div><div id="chill"></div><div id="rc"><div class="card"><div class="t">회수됨</div><div class="q" id="rq"></div><div class="w" id="rw"></div></div></div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const KEY="remain_v1",GKEY="remain_endings";
+const ENDINGS=["남은 사람","빈 다락","유족","팔린 집","스물다섯","마지막 손님"];
+
+/* ---------- 아이템 ---------- */
+const ITEMS={
+keys:["열쇠꾸러미","열쇠 일곱 개. 머리마다 색 테이프. 메모: ‘빨간 건 대문. 파란 건 보일러. 노란 건 내 것.’"],
+cam:["현장 카메라","작업 전·중·후 사진을 남기는 카메라. 원칙이다."],
+flyer:["실종 전단","‘사람을 찾습니다. 임하은(17세). 2003년 1월 9일생.’"],
+lens:["렌즈 조각","소파 쿠션 사이에서 나온 안경알 반쪽."],
+hammer:["망치","손잡이에 테이프가 새로 감겨 있다."]};
+const iname=id=>ITEMS[id][0],idesc=id=>{const d=ITEMS[id][1];return typeof d==="function"?d():d};
+
+/* ---------- 상태 ---------- */
+let S=null,CODE=null,PANEL=null,CH=null,SAID=0;
+const fresh=()=>({ch:1,room:"r1g",f:{},g:{box:{},trust:0,tense:0},inv:[],notes:[],sel:null,log:[],from:0,over:0,hk:"",hl:0,time:""});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const load=()=>{try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):null}catch(e){return null}};
+const gotEnd=()=>{try{return JSON.parse(localStorage.getItem(GKEY)||"[]")}catch(e){return []}};
+function markEnd(n){try{const g=gotEnd();if(!g.includes(n)){g.push(n);localStorage.setItem(GKEY,JSON.stringify(g))}}catch(e){}}
+const F=()=>S.f,G=()=>S.g;
+let PEND=[];
+function flushP(){if(PEND.length){PEND.forEach(x=>S.log.push("§"+x));PEND=[]}}
+function say(t){S.log.push(t);flushP();while(S.log.length>70){S.log.shift();S.from=Math.max(0,S.from-1)}SAID=1;queueMicrotask(()=>{SAID=0});render()}
+function sys(t){if(SAID){S.log.push("§"+t);render()}else{PEND.push(t);queueMicrotask(()=>{if(PEND.length){flushP();render()}})}}
+function note(id,t){if(S.notes.some(n=>n.id===id))return;S.notes.push({id,t});sys("단서 노트 — "+t)}
+const hasN=id=>S.notes.some(n=>n.id===id);
+/* 회수됨: 가운데 카드 + 화면이 잠깐 식음(B안) */
+let RCQ=[];
+function used(id,why){const n=S.notes.find(x=>x.id===id);if(!n||n.used)return;n.used=1;n.then=why||"";RCQ.push([n.t.split(" — ")[1]||n.t.split(" — ")[0],why||""]);if(RCQ.length===1)setTimeout(rcNext,250)}
+function rcNext(){if(!RCQ.length)return;const [q,w]=RCQ[0];$("rq").textContent=q;$("rw").textContent="단서가 이어졌다"+(w?" — "+w:"");const rc=$("rc"),ch=$("chill");rc.classList.remove("show");ch.classList.remove("show");void rc.offsetWidth;rc.classList.add("show");ch.classList.add("show");setTimeout(()=>{RCQ.shift();rcNext()},RCQ.length>2?2000:2900)}
+/* 흔적 t1~t10 중 회수된 수 */
+const traces=()=>S.notes.filter(n=>/^t\d+$/.test(n.id)&&n.used).length;
+function give(id){if(!S.inv.includes(id)){S.inv.push(id);sys("가방에 넣었다 — "+iname(id))}}
+function take(id){S.inv=S.inv.filter(i=>i!==id)}
+const has=id=>S.inv.includes(id);
+/* 신뢰(하은)·긴장도(정호): 0~5, 화면에 보이지 않는다 */
+function trust(n){const g=G();g.trust=n==="zero"?0:Math.max(0,Math.min(5,g.trust+n))}
+function tense(n,why){const g=G();g.tense=Math.max(0,Math.min(5,g.tense+n));(g.tw=g.tw||[]).push(why||"")}
+/* 천장 소리: 화면 위쪽에 잠깐 떠오른다 */
+let CEILT=0;
+function ceil(t){S.log.push("‹"+t);const c=$("ceil");c.textContent=t;c.classList.add("on");clearTimeout(CEILT);CEILT=setTimeout(()=>c.classList.remove("on"),2600);render()}
+/* 뜨개 쪽지 */
+function knit(t){say("「"+t)}
+/* 분류 상자 */
+const BOXN={fam:"유족에게",trash:"폐기",keep:"보관",police:"경찰 제출"};
+const policeOn=()=>!!G().police;
+function sortItem(id,name,opts,res,after){const g=G();opts=opts.filter(b=>b!=="police"||policeOn());
+ if(!g.sortTip){g.sortTip=1;sys("물건을 고른 뒤 상자를 누르면 담긴다. 의뢰서에 따르면 서류·통장·노트·테이프는 ‘유족에게’, 나머지는 ‘폐기’다. ‘보관’ 상자는 회사 창고로 간다.")}
+ choose(opts.map(b=>({t:"["+BOXN[b]+"] "+name,f:()=>{g.box[id]=b;(g.bn=g.bn||{})[id]=name;say((res&&res[b])||(name+" — ‘"+BOXN[b]+"’ 상자에 넣는다."));if(after)after(b)}})))}
+function go(r,t){S.room=r;CODE=null;PANEL=null;S.sel=null;const R=ROOMS[r];if(R&&R.enter&&R.enter())return;if(t)say(t);else render()}
+const choose=o=>{CH=o;render()};
+/* 선택지·패널이 닫힌 뒤에 실행 */
+function whenFree(fn,d){const t=()=>{if(CH||PANEL||CODE)return setTimeout(t,200);fn()};setTimeout(t,d||80)}
+const nav=(n,r,t,show)=>({n,nav:1,show,look(){go(r,t)}});
+function msg(t){say("✉"+t)}
+
+/* ---------- 입력 패널 ---------- */
+function askCode(len,check,ok,h,mode){PANEL=null;CODE={mode:"text",len,check,ok,h,inp:mode||"numeric"};render();setTimeout(()=>{const i=$("codein");if(i)i.focus()},0)}
+function codeSubmit(){if(!CODE||CODE.mode!=="text")return;S.from=S.log.length;const v=$("codein").value.trim(),c=CODE,r=c.check(v);if(r===true){CODE=null;c.ok(v)}else{$("codein").value="";if(r)say(r)}}
+function openPanel(p){CODE=null;PANEL=p;render()}
+function closePanel(){PANEL=null;render()}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ROOMS={};
+const CHAP={};
+
+/* ---------- 보관 카운터 (Firebase Firestore REST) ----------
+   물건이 '보관' 상자에 들어갈 때마다 +1. 한 판에 같은 물건은 한 번만. 숫자는 로비(시작 화면)에서만 보인다. */
+const FIREBASE={projectId:"seryn-onboarding",apiKey:"AIzaSyA8-MGweBNch69FOFpxgpK2CxsLuvaIfl4"};
+const FB_DOC=()=>"projects/"+FIREBASE.projectId+"/databases/(default)/documents/stats/kept";
+const fbOn=()=>!!(FIREBASE.projectId&&FIREBASE.apiKey);
+async function fbGet(){if(!fbOn())return null;try{const r=await fetch("https://firestore.googleapis.com/v1/"+FB_DOC()+"?key="+FIREBASE.apiKey);if(!r.ok)return null;const j=await r.json();return +((j.fields&&j.fields.n&&j.fields.n.integerValue)||0)}catch(e){return null}}
+function fbInc(k){if(!fbOn())return;try{fetch("https://firestore.googleapis.com/v1/projects/"+FIREBASE.projectId+"/databases/(default)/documents:commit?key="+FIREBASE.apiKey,{method:"POST",headers:{"Content-Type":"application/json"},keepalive:true,body:JSON.stringify({writes:[{transform:{document:FB_DOC(),fieldTransforms:[{fieldPath:"n",increment:{integerValue:String(k)}}]}}]})}).catch(()=>{})}catch(e){}}
+/* 이번 판에서 이미 센 물건 — 세이브(S) 밖에 둬서 '최종 분류로 돌아가기'로 되돌려도 다시 세지 않는다 */
+const KKEY="remain_kept";
+function keptLoad(run){try{const o=JSON.parse(localStorage.getItem(KKEY)||"null");if(o&&o.run===run)return o.ids||[]}catch(e){}return[]}
+function keptSave(run,ids){try{localStorage.setItem(KKEY,JSON.stringify({run,ids}))}catch(e){}}
+function keptCheck(){if(!S)return;const g=G();if(!g.run)g.run=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+ const ids=keptLoad(g.run),add=Object.keys(g.box).filter(k=>g.box[k]==="keep"&&!ids.includes(k));
+ if(!add.length)return;add.forEach(k=>{ids.push(k);fbInc(1)});keptSave(g.run,ids)}
+async function showKeptStats(){const el=$("kstat");if(!el)return;el.style.display="none";
+ const all=await fbGet();if(all&&all>0){el.innerHTML='지금까지 ‘보관’ 상자에 담긴 물건 <b>'+all.toLocaleString("ko-KR")+'개</b>';el.style.display=""}}
+
+/* ================= 1장 「의뢰」 ================= */
+const GOAL={};
+CHAP[1]={name:"의뢰",day:"수요일 오전",room:"r1g",text:"수요일 오전 아홉 시. 골목 끝, 슬레이트 지붕을 얹은 단독주택 앞에 차를 세운다. 대문 기둥에 손글씨 문패가 붙어 있다. ‘김순례’.\n휴대폰이 울린다. 박 팀장이다.\n박 팀장: “민수가 몸살이라 오늘 너 혼자야. 의뢰인이 좀 까다로워. 서류, 통장, 노트, 테이프 같은 건 전부 따로 챙겨서 유족한테. 나머지는 싹 폐기. 이틀 안에.”\n“이틀이요? 집 한 채를요?”\n박 팀장: “금요일에 집 판대. 의뢰인 말대로만 해.”\n전화가 끊기고 문자가 온다. 보낸 사람은 의뢰인 임정호다.",
+ after(){msg("어머니 집 잘 부탁드립니다. 대문 열쇠는 현관 앞 화분 밑에 두었습니다. 점심때 한번 들르겠습니다.")}};
+const KEYS=[["sr","빨강 (선명함)"],["pr","빨강 (바래서 분홍빛)"],["bl","파랑"],["ye","노랑"],["gr","초록"],["n1","테이프 없음"],["n2","테이프 없음"]];
+function openKeys(){openPanel({draw(el){el.innerHTML='<div class="lbl">열쇠 고르기 — 대문 열쇠 구멍에 꽂아 볼 열쇠를 고르세요</div><div class="row">'+KEYS.map(k=>`<button class="btn" data-k="${k[0]}">${k[1]}</button>`).join("")+'</div><div class="row"><button class="btn" data-x="close">닫기</button></div>';
+ el.onclick=e=>{const k=e.target.dataset.k;if(e.target.dataset.x){closePanel();return}if(!k)return;S.from=S.log.length;const f=F();
+  if(k==="pr"){PANEL=null;f.gate=1;say("열쇠가 부드럽게 돌아간다. 오래 쓴 열쇠다. 대문이 끼익 열린다."+(f.newkey?"\n누군가 이 집 열쇠를 새로 깎아 갔다.":""));return}
+  if(k==="sr"){f.newkey=1;note("newkey","선명한 빨간 열쇠 — 대문에 끝까지 들어가지 않는다. 새로 깎은 열쇠 같다");return say("끝까지 들어가지 않는다. 쇠 냄새가 난다. 새로 깎은 열쇠 같다.")}
+  say("열쇠 구멍에 맞지 않는다.")}}})}
+Object.assign(ROOMS,{
+r1g:{name:"대문 앞",desc:"녹슨 철대문, 슬레이트 지붕. 대문 기둥에 손글씨 문패 ‘김순례’.",spots:[
+{n:"화분",look(){if(has("keys"))return say("흙이 바싹 말라 갈라져 있다. 한동안 아무도 물을 주지 않았다.");give("keys");say("말라 죽은 제라늄 화분이다. 들어 보니 밑에 열쇠꾸러미가 있다. 열쇠가 일곱 개, 머리마다 색 테이프가 감겨 있다.")}},
+{n:"대문 기둥의 메모",look(){if(F().memo)return say("“노란 건 내 것.” 무엇을 여는 열쇠일까.");F().memo=1;say("비닐로 싸서 기둥에 붙여 둔 메모다. 연필 글씨가 삐뚤빼뚤하다. “빨간 건 대문. 파란 건 보일러. 노란 건 내 것. 나머지는 모름.”")}},
+{n:"대문",show:()=>!F().gate,look(){say("녹슨 철대문이다. 열쇠 구멍은 하나다."+(has("keys")?" 가방의 열쇠꾸러미를 골라 대문에 써 보자.":""))},use:{keys(){openKeys()}}},
+nav("현관으로","r1h","현관문을 열자 묵은 공기와 함께 파스 냄새가 훅 풍긴다. 시신은 사흘 전에 수습되었다. 특수청소는 필요 없는 현장이라고 들었다.",()=>F().gate)]},
+r1h:{name:"현관",desc:"신발장, 신발장 위의 종이 묶음, 구석의 낡은 공구함.",spots:[
+{n:"도경의 가방",look(){if(has("cam"))return say("장갑, 마스크, 작업용 손전등, 비닐 끈, 매직. 상자 테이프는 차에 더 있다.");give("cam");say("현장 카메라와 작업 일지를 꺼낸다. 가방 안에는 작업용 손전등도 있다. 작업 전 사진부터. 그게 원칙이다.")}},
+{n:"신발장",look(){const f=F();if(f.shoe)return say("할머니의 고무신과 털신. 그 옆의 하늘색 실내화. 뒤꿈치에 ‘235’.");f.shoe=1;say("할머니의 고무신과 털신이 가지런하다. 그 옆에 하늘색 실내화 한 켤레. 뒤꿈치에 ‘235’라고 적혀 있다. 할머니 발보다 한 치수는 크다.\n손님용이겠지.");note("t1","현관 — 할머니 신발 옆의 작은 실내화(235)");
+ sortItem("slipper","하늘색 실내화",["fam","trash","keep"],{trash:"비닐에 넣는다. 가벼운데, 바닥이 많이 닳았다.",keep:"상자에 넣는다. 이유는 모르겠다. 버리기엔 너무 닳아 있었다."})}},
+{n:"신발장 위의 종이 묶음",look(){if(has("flyer"))return say("손녀를 찾던 할머니였나 보다. 전단은 하나도 돌리지 않은 채 묶여 있다.");give("flyer");say("같은 전단 수십 장이 고무줄로 묶여 있다.\n‘사람을 찾습니다. 임하은(17세). 2003년 1월 9일생. 2020년 12월 집을 나간 뒤 연락이 끊겼습니다. 키 158cm, 마른 체격. 연락처 010-○○○○-○○○○ (아버지)’\n사진 속 소녀는 교복을 입고 웃지 않는다. 연락처는 의뢰인의 번호와 같다.");note("t2","실종 전단 — 6년 전 실종된 손녀 임하은, 2003년 1월 9일생")}},
+{n:"공구함",look(){if(has("hammer"))return say("드라이버와 실톱이 남아 있다.");give("hammer");say("현관 구석의 낡은 공구함. 혼자 사는 할머니 집치고 공구가 잘 정리되어 있다. 망치, 드라이버, 실톱. 망치 손잡이에 테이프가 새로 감겨 있다.")}},
+nav("거실로","r1l","거실에는 물건이 별로 없다. 갈색 소파, 브라운관 텔레비전, 전기장판, 벽에 걸린 달력."),nav("대문 앞으로","r1g","마당으로 나온다.")]},
+r1l:{name:"거실",desc:"갈색 소파, 브라운관 텔레비전, 전기장판, 벽에 걸린 달력, 카세트 녹음 전화기.",spots:[
+{n:"소파",look(){if(has("lens")||F().lens)return say("소파 밑은 다른 곳보다 먼지가 적다. 누가 최근에 여기를 쓸었다.");F().lens=1;give("lens");say("인조가죽이 군데군데 터져 있다. 쿠션 사이를 더듬자 유리 조각이 손끝에 걸린다. 둥글게 깎인 유리, 안경알의 반쪽이다.")}},
+{n:"텔레비전 장식장",look(){const f=F();if(f.frame)return say("할머니와 교복 입은 소녀. 여기서는 웃고 있다.");f.frame=1;say("액자가 하나 있다. 할머니와 교복 입은 소녀. 할머니는 웃고, 소녀는 할머니 팔을 붙잡고 있다. 전단 속 얼굴이다. 여기서는 웃고 있다.");
+ sortItem("frame","액자",["fam","trash","keep"],{fam:"의뢰인은 사진을 원하지 않았다. 그래도 상자에 넣는다.",trash:"유리를 신문지로 싼다.",keep:"상자에 넣는다."})}},
+{n:"거실 전화기",look(){const f=F();if(f.ph)return say("자물쇠는 아주 작다. 꾸러미에 그만한 열쇠가 있었던가.");f.ph=1;say("요즘 보기 힘든 카세트 녹음 전화기다. 수화기 옆에 쪽지가 붙어 있다. “모르는 전화는 녹음. 아들이 말함.” 테이프 칸 뚜껑에 손톱만 한 자물쇠가 달려 있다.")},use:{keys(){say("노란 열쇠가 들어간다. 그런데 할머니의 메모가 떠오른다. ‘내 것.’ 지금은 손대지 않기로 한다.")}}},
+{n:"달력",look(){const f=F();if(f.cal)return say("병원 날일까. 그런데 병원 날은 따로 동그라미로 적혀 있다.");f.cal=1;say("약국에서 준 달력이다. 이번 달 칸은 비어 있고, 지난달까지는 매달 한 칸에 빨간 세모(▲)가 그려져 있다. 날짜는 달마다 다르다.");note("tri","달력 — 매달 한 번, 날짜가 다른 빨간 세모(▲)")}},
+{n:"점심이 가까워진다",show:()=>{const f=F();return f.frame&&f.ph&&f.cal&&(f.lens||has("lens"))},look(){choose([{t:"거실 정리를 마친다 (1장 종료)",f:()=>{S.over=1;render()}},{t:"조금 더 둘러본다",f:()=>say("장갑을 고쳐 낀다.")}])}},
+nav("현관으로","r1h","현관으로 나간다.")]}});
+GOAL[1]=()=>{const f=F();
+ if(!has("keys"))return["a",["대문을 열 열쇠가 어딘가에 있다. 의뢰인의 문자를 떠올려 보자.","현관 앞 화분 밑.","‘화분’을 누르세요."]];
+ if(!f.gate)return["b",["메모에는 빨간 열쇠가 대문이라고 적혀 있다. 그런데 빨간 열쇠는 두 개다.","할머니가 오래 써 온 열쇠는 어느 쪽일까. 테이프의 색을 비교해 보자.","가방의 열쇠꾸러미를 대문에 쓰고, 색이 바래 분홍빛이 된 빨간 열쇠를 고르세요."]];
+ if(S.room!=="r1l"&&!f.frame)return["c",["집 안으로 들어가 작업을 시작하자.","현관을 둘러본 뒤 거실로.","현관 → 거실로"]];
+ return["d",["거실의 물건을 하나씩 살펴보고 정리하자.","소파, 텔레비전 장식장, 전화기, 달력을 모두 보세요.","네 곳을 다 보면 ‘점심이 가까워진다’가 나타납니다."]]};
+
+/* ================= 2장 「부엌」 ================= */
+CHAP[2]={name:"부엌",day:"수요일 오전",room:"r2k",text:"오전 열한 시. 부엌은 거실보다 한 칸 낮다. 문지방을 넘자 장판이 발밑에서 끈적하게 떨어진다. 창으로 들어온 햇빛에 먼지가 떠다닌다.\n부엌은 보통 가장 빨리 끝나는 곳이다. 상한 음식과 그릇만 치우면 된다."};
+function k2seen(){const f=F();f.seen=(f.seen||0)+1;if(f.seen>=2&&!f.oh){f.oh=1;setTimeout(()=>{say("현관에서 목소리가 들린다.\n오 여사: “계세요? 아이고, 정리하는 양반인가 보네.”\n옆집에 산다는 할머니가 고무장갑을 낀 채 현관에 서 있다.\n오 여사: “순례 언니가 그렇게 갈 줄 누가 알았어. 나는 그 전날도 반찬 갖다줬는데.”")},60)}}
+function ohTalk(){const f=F(),o=[];f.oq=f.oq||{};
+ if(!f.oq.a)o.push({t:"“자주 오셨어요?”",f:()=>{f.oq.a=1;say("오 여사: “자주는 무슨. 언니가 사람 집에 들이는 걸 싫어했어. 문 앞에서 반찬만 주고받았지. 근데 언니는 혼자서 무슨 밥을 그렇게 많이 했나 몰라. 쌀집 오토바이가 한 달에 한 번은 꼭 오더라고. 스무 키로짜리를.”");ohTalk()}});
+ if(!f.oq.b)o.push({t:"“아드님은 자주 왔나요?”",f:()=>{f.oq.b=1;say("오 여사가 목소리를 낮춘다.\n오 여사: “한 달에 한 번은 왔지. 근데 그 양반 다녀가면 언니가 며칠씩 앓았어. 대문 소리가 나면 언니가 먼저 나가서 마당에서 얘기하고 들여보내질 않더라고. 내가 무슨 말을 해.”");ohTalk()}});
+ if(!f.oq.c)o.push({t:"“신고는 누가 했대요?”",f:()=>{f.oq.c=1;say("오 여사: “몰라. 구청에서 그러는데 공중전화로 왔대. 근데 그날 새벽에, 웬 젊은 여자가 저 아래 공중전화 쪽으로 뛰어가는 걸 내가 봤어. 모자를 푹 눌러쓰고. 동네 사람은 아니었는데.”");note("t10","오 여사 — 신고가 들어오기 전 새벽, 공중전화로 뛰어가던 젊은 여자");ohTalk()}});
+ o.push({t:"“감사합니다. 정리 마저 할게요.”",f:()=>{f.ohd=1;say("오 여사: “그래. 언니 물건, 너무 막 버리지는 마.” 오 여사가 돌아간다.")}});choose(o)}
+function openLedger(){openPanel({draw(el){el.innerHTML=`<div class="lbl">가계부 — 지난달 쪽</div><table class="res"><tr><td>연금</td><td>620,000</td></tr><tr><td>전기·가스·물·전화</td><td>210,000</td></tr><tr><td>식비</td><td>( 빈칸 )</td></tr><tr><td>하은이 통장</td><td>60,000</td></tr><tr><td>남은 돈</td><td>0</td></tr></table><p class="q">메모 칸: “털실 2타래(밤색). 생리대 중형 1팩. 12일 ▲.”</p><div class="row"><input id="ledin" inputmode="numeric" placeholder="식비 (숫자만)"><button class="btn" id="ledb">적는다</button><button class="btn" id="ledx">닫기</button></div>`;
+ $("ledx").onclick=closePanel;const go2=()=>{S.from=S.log.length;const v=$("ledin").value.replace(/[^0-9]/g,"");if(v==="350000"){PANEL=null;ledgerDone()}else{$("ledin").value="";say("숫자가 맞지 않는다. 남은 돈이 0이 되어야 한다.")}};$("ledb").onclick=go2;$("ledin").onkeydown=e=>{if(e.key==="Enter")go2()}}})}
+function ledgerDone(){const f=F();f.led=1;say("숫자가 맞아떨어진다. 혼자 사는 노인의 한 달 식비로는 너무 많다. 그리고 여든한 살 노인의 장바구니에 매달 생리대가 있다.");note("t5","가계부 — 매달 식비 35만 원, 털실 2타래, 생리대");
+ say("다른 달 쪽을 넘기면 매달 ‘▲’가 한 번씩 있다. 달력의 빨간 세모와 날짜가 같다. 몇 달 전 쪽에는 ▲ 옆에 작은 글씨가 있다. ‘아들 옴. 위에 조용히.’\n위에, 조용히?");note("tri2","가계부 — ▲는 아들이 온 날. “위에 조용히”");
+ sortItem("ledger","가계부",["fam","trash","keep"],{fam:"의뢰서대로라면 유족에게 가는 물건이다. 상자에 넣는다."},()=>{setTimeout(()=>{msg("참, 사망 추정 시각 확인됐대. 나흘 전 밤. 서류는 의뢰인이 다 받아 갔고. — 박 팀장");say("냉장고 문 칸의 우유를 다시 떠올린다. 제조일은 이틀 전이었다.");used("t3","할머니는 나흘 전에 돌아가셨다. 우유는 그 뒤에 누군가 사 왔다");f.end=1;render()},60)})}
+Object.assign(ROOMS,{
+r2k:{name:"부엌",desc:"거실보다 한 칸 낮은 부엌. 냉장고, 건조대, 싱크대, 식탁 옆 약 바구니.",spots:[
+{n:"냉장고",look(){const f=F();if(f.fr){say("냉장고가 비자 안쪽 벽에 붙은 쪽지가 보인다. 굵은 펜으로 쓴 글씨. “우유는 내가 사 옴. 나가지 마.”");return note("milknote","냉장고 안쪽 쪽지 — “우유는 내가 사 옴. 나가지 마.”")}f.fr=1;say("반찬통이 빼곡하다. 멸치볶음, 깍두기, 콩자반, 시금치무침. 통마다 덜어 먹은 자리가 두 군데씩 파여 있다. 문 칸에는 우유 한 팩. 뜯지 않았다. 제조일은 이틀 전이다.\n돌아가시기 전에 사 두신 거겠지.");note("t3","냉장고 — 이틀 전 만든 우유, 두 사람이 덜어 먹은 반찬");k2seen();
+ sortItem("banchan","반찬통",["trash"],{trash:"음식은 남길 수 없다. 반찬통을 비운다."})}},
+{n:"건조대",look(){const f=F();if(f.dr)return say("밥그릇 두 개, 국그릇 두 개. 수저 두 벌.");f.dr=1;say("밥그릇 두 개, 국그릇 두 개, 수저 두 벌. 하나는 숟가락 손잡이에 분홍 꽃무늬가 있다.\n손님이 다녀갔나.");note("t4","건조대 — 밥그릇 두 개, 수저 두 벌");k2seen();
+ sortItem("spoon","꽃무늬 수저",["trash","keep"],{keep:"수저 한 벌을 신문지에 싸서 상자에 넣는다."})}},
+{n:"싱크대 아래 수납장",look(){const f=F();if(f.rice)return say("수납장 안쪽에 컵라면 상자가 비어 있다. 할머니가 드실 음식은 아니다.");f.rice=1;k2seen();say("20킬로그램 쌀 포대가 바닥을 보인다. 포대 옆면에 매직으로 날짜가 적혀 있다. 한 달 전이다. 팔순 노인 혼자 한 달에 쌀 한 포대.")}},
+{n:"약 봉투",look(){const f=F();if(f.med)return say("진통제 봉투는 거의 비었다. 열흘 동안 거의 다 드셨다.");f.med=1;k2seen();say("식탁 옆 바구니에 약 봉투가 가득하다. 혈압약, 관절약. 그 위에 약국 영수증 한 장. 진통제 두 통, 파스 한 상자. 날짜는 11일 전이다.");note("pain","약 봉투 — 11일 전 갑자기 산 진통제와 파스")}},
+{n:"오 여사",person:1,show:()=>F().oh&&!F().ohd,look(){ohTalk()}},
+{n:"식탁 위 가계부",show:()=>!F().led,look(){say("스프링이 늘어난 가계부. 칸마다 또박또박한 숫자. 이번 달 쪽은 열흘 전에서 멈춰 있다.");openLedger()}},
+{n:"부엌 정리를 마친다",show:()=>F().end&&(!F().oh||F().ohd),look(){choose([{t:"오후 작업으로 넘어간다 (2장 종료)",f:()=>{S.over=2;render()}},{t:"조금 더 둘러본다",f:()=>say("싱크대를 한 번 더 닦는다.")}])}}]}});
+GOAL[2]=()=>{const f=F();
+ if(!f.led)return["a",["부엌의 물건을 살펴보고, 식탁 위 가계부의 빈칸을 채우자.","가계부는 남은 돈이 0이 되게 적혀 있다.","620,000 − 210,000 − 60,000 = 350,000"]];
+ if(f.oh&&!f.ohd)return["b",["옆집 오 여사가 와 있다.","‘오 여사’를 눌러 이야기를 들어 보세요.","질문을 고른 뒤 ‘정리 마저 할게요’로 대화를 마치세요."]];
+ return["c",["부엌 정리를 마무리하자.","‘부엌 정리를 마친다’","‘부엌 정리를 마친다’"]]};
+
+/* ================= 3장 「안방」 ================= */
+Object.assign(ITEMS,{
+bank:["‘하은이 스물다섯’ 통장","예금주 김순례. 매달 6만 원씩 72번. 잔액 4,320,000원. 출금은 한 번도 없다. (핵심 유품)"],
+gframe:["안경테","금속 테가 휘어 있고, 알 하나가 빠져 있다."],
+knit:["뜨개 노트","맨 앞장에 ‘하은이랑 약속’ 표. 뜨개 기호 열 개 옆에 한글 자음·모음이 하나씩. (핵심 유품)"],
+diary:["할머니의 일기","갈색 비닐 표지. 앞쪽 절반만 읽힌다. 뒤쪽은 풀로 붙어 있다. (핵심 유품)"]});
+CHAP[3]={name:"안방",day:"수요일 정오",room:"r3",text:"정오. 안방은 할머니가 마지막까지 누워 있던 방이다. 장판 한가운데, 요를 깔았던 자리만 색이 바래 있다. 도경은 잠시 문턱에 서서 고개를 숙인다. 현장에 들어갈 때마다 하는 인사다."};
+const coreOpt=(id,name,boxes,res)=>{const o=boxes.filter(b=>b!=="police"||policeOn()).map(b=>({t:"["+BOXN[b]+"] "+name,f:()=>{G().box[id]=b;(G().bn=G().bn||{})[id]=name;say(res&&res[b]||name+" — ‘"+BOXN[b]+"’ 상자에 넣는다.")}}));o.push({t:"가방에 둔다 (나중에 정한다)",f:()=>say("일단 가방에 넣어 둔다.")});choose(o)};
+function seen3(){const f=F();f.n=(f.n||0)+1;check3()}
+function check3(){const f=F();if(f.dia&&f.n>=3&&!f.jh){f.jh=1;whenFree(jhVisit1)}}
+function jhVisit1(){ceil("마당 — 자갈 밟는 소리.");say("대문이 열리는 소리가 들린다. 회색 양복을 입은 남자가 마당에 서 있다. 하늘은 흐리기만 한데, 손에는 검은 장우산이 들려 있다.\n정호: “수고 많으십니다. 임정호입니다. 우리 어머니가 깔끔하신 분이라, 짐은 별로 없죠?”\n정호는 신발을 벗지 않고 현관 턱에 선다. 시선이 거실을 한 바퀴 돌고 안방 쪽에서 멈춘다.\n정호: “하나만 여쭤볼게요. 혹시 노트 같은 거 나왔어요? 우리 어머니가 뭘 자꾸 적으셨거든요. 공책이든 수첩이든.”");
+ const o=[];
+ if(has("diary"))o.push({t:"일기장을 건넨다.",f:()=>{take("diary");G().box.diary="fam";(G().gave=G().gave||{}).diary=1;say("정호가 일기장을 받아 든다. 첫 장을 넘기고, 붙은 페이지를 손톱으로 긁어 본다. 얼굴이 아주 조금 굳는다.\n정호: “고맙습니다. 이건 제가 가져갈게요.”");sys("할머니의 일기 — ‘유족에게’ (확정. 되돌릴 수 없다)");jhEnd1()}});
+ if(has("knit"))o.push({t:"뜨개 노트를 건넨다.",f:()=>{say("정호가 몇 장 넘기더니 피식 웃는다.\n정호: “뜨개질 책이네요. 이런 건 버리셔도 돼요.”\n정호가 노트를 돌려준다. 앞장의 표는 보지 않았다.");jhEnd1()}});
+ o.push({t:"“아직 정리 중이라, 나오면 따로 챙겨 둘게요.”",f:()=>{say("정호: “꼭 좀 부탁드려요. 어머니 물건 중에 제일 중요한 거라서.”");jhEnd1()}});
+ o.push({t:"“노트 같은 건 없었어요.”",f:()=>{say("정호: “그래요? 이상하네. 매일 쓰시던 게 있는데.”\n정호의 눈이 화장대 아래 반짇고리에서 잠깐 머문다.");tense(1,"3장 — 노트가 없었다고 함");jhEnd1()}});
+ choose(o)}
+function jhEnd1(){say("정호가 천장을 올려다본다.\n정호: “옛날 집이라 천장이 낮죠. 위에 다락도 있는데, 쓸 데 없는 데니까 신경 쓰지 마세요.”\n정호: “내일 오후에 부동산 사람이랑 한 번 더 들를게요. 금요일 아침에 짐 받으러 오고요. 그럼.”");ceil("마당 — 자갈 소리가 멀어진다.");
+ setTimeout(()=>{G().police=1;say("정호가 떠난 뒤, 도경은 빈 상자 하나를 접어 세운다. 매직으로 쓴다. ‘따로’.\n의뢰서에 없는 상자다. 3년 동안 이런 상자를 만든 적이 꼭 한 번 있었다. 그때 상자에 담은 것은 경찰서로 갔다.");sys("새 상자가 생겼다 — 경찰 제출. 여기에 담은 물건은 의뢰인에게 가지 않는다.");F().end=1;render()},60)}
+function openDiaryLock(){askCode(3,v=>v==="109"?true:"자물쇠가 꿈쩍하지 않는다.",()=>{const f=F();f.dia=1;give("diary");say("찰칵. 일기장이 열린다.\n열면 앞쪽 절반만 읽을 수 있다. 뒤쪽은 페이지끼리 풀로 붙어 있다. 맨 앞부터 넘기면 몇 장마다 한 줄씩 눈에 들어온다.\n‘하은이가 처음으로 혼자 자고 갔다. 이불을 차고 잔다. 제 아빠 어릴 때랑 똑같다.’\n‘정호가 또 회사를 그만뒀다. 하은이 엄마 나가고 나서 술이 늘었다.’\n‘하은이가 요즘 반팔을 안 입는다. 덥다고 해도 안 벗는다. 정호한테 말을 해 봐도 소용이 없다.’\n‘하은이한테 뜨개를 가르쳤다. 손이 야무지다. 둘이서만 아는 글자도 만들었다. 기호로 쓰면 아무도 못 읽는다고 좋아한다.’\n그다음 장부터 붙어 있다. 맨 마지막 장 안쪽에 연필 자국이 비친다. 숫자다. ‘317’.");
+ note("d1","일기 — 손녀 하은이 반팔을 입지 않았다. “둘이서만 아는 글자”");note("d317","일기 — 뒤쪽은 풀로 붙어 있다. 마지막 장에 비친 숫자 317");if(hasN("t2"))used("t2","전단의 생년월일 109로 일기장이 열렸다");check3()},"세 자리 숫자")}
+Object.assign(ROOMS,{
+r3:{name:"안방",desc:"자개 장롱, 낮은 돌침대, 화장대. 장판 한가운데 요를 깔았던 자리만 색이 바래 있다.",spots:[
+{n:"장롱",look(){const f=F();if(f.wr)return say("이불과 계절 옷. 맨 아래 서랍은 이제 비었다.");f.wr=1;seen3();give("bank");say("자개 장롱이다. 위 칸에는 이불, 가운데에는 계절 옷이 차곡차곡 개어져 있다. 맨 아래 서랍 하나가 뻑뻑하다. 힘을 주자 열린다. 양말 뭉치 밑에 통장 하나.\n통장 표지에 매직으로 적혀 있다. ‘하은이 스물다섯’. 예금주는 김순례. 매달 같은 날 6만 원씩 72번 입금되어 있다. 잔액 4,320,000원. 출금은 한 번도 없다.\n스물다섯. 전단 속 아이는 지금 스물셋이다.");note("bk","장롱 — 6년 동안 매달 6만 원씩 모은 ‘하은이 스물다섯’ 통장");coreOpt("bank","통장",["fam","keep"])}},
+{n:"침대",look(){const f=F();if(f.bed)return say("요에서 할머니 방 냄새가 아닌 다른 냄새가 난다. 비누 냄새.");f.bed=1;seen3();say("낮은 돌침대다. 그 옆 바닥에 요 한 채가 반듯하게 접혀 있다. 베개도 하나 따로 있다. 할머니 침대 바로 옆, 손을 뻗으면 닿는 자리다.\n손님용 이불이겠지.");note("t6","안방 — 할머니 침대 옆에 따로 접어 둔 요와 베개")}},
+{n:"침대 밑",look(){if(has("gframe")||F().gf)return say("거실 소파 밑에서 주운 렌즈 조각이 떠오른다. 크기가 비슷할까.");F().gf=1;seen3();give("gframe");say("작업용 손전등을 비추자 먼지 사이에 안경테가 보인다. 금속 테가 휘어 있고, 알 하나가 빠져 있다.")},use:{lens(){say("손이 떨려서 맞춰지지 않는다. 나중에 차분히 해 보자.")}}},
+{n:"사진첩",look(){const f=F();if(f.alb)return say("빈 칸에 연필로 작게. ‘다음엔 마당에서.’");f.alb=1;seen3();say("화장대 위에 사진첩이 세 권 있다. 하은의 돌사진부터 시작한다. 초등학교 입학식, 운동회, 중학교 교복. 할머니와 찍은 사진이 아빠와 찍은 사진보다 훨씬 많다.\n마지막 사진은 열일곱 살 가을이다. 그 뒤로는 빈 칸이다. 빈 칸 하나에 연필로 작게 적혀 있다. ‘다음엔 마당에서.’");note("alb","사진첩 — 손녀 사진이 6년 전 가을에서 멈춤. 빈칸에 “다음엔 마당에서”");sortItem("album","사진첩",["fam","trash","keep"])}},
+{n:"반짇고리",look(){if(has("knit")||F().kn)return say("뜨개바늘 여러 쌍과 밤색 털실 뭉치.");F().kn=1;seen3();give("knit");say("화장대 아래 반짇고리에는 바늘과 실 말고도 뜨개바늘 여러 쌍과 털실 뭉치가 들어 있다. 맨 밑에 손때 묻은 공책 한 권. 표지에 ‘뜨개’라고 쓰여 있다.\n공책 맨 앞장에는 표가 하나 있다. 뜨개 기호 열 개 옆에 한글 자음·모음이 하나씩 적혀 있다. 맨 위에 ‘하은이랑 약속’. 뒷장부터는 목도리, 모자, 스웨터 도안이 빼곡하다. 할머니 글씨와 다른, 동글동글한 글씨가 섞여 있다.\n뜨개 도안을 외우는 법인가.\n습관처럼 첫 장을 현장 카메라로 찍어 둔다.")}},
+{n:"화장대 위 일기장",show:()=>!F().dia,look(){say("갈색 비닐 표지의 일기장. 숫자 자물쇠가 달려 있다. 세 자리.");openDiaryLock()}},
+{n:"안방 정리를 마친다",show:()=>F().end,look(){choose([{t:"오후 작업으로 넘어간다 (3장 종료)",f:()=>{S.over=3;render()}},{t:"조금 더 둘러본다",f:()=>say("방 안을 한 번 더 둘러본다.")}])}}]}});
+GOAL[3]=()=>{const f=F();
+ if(!f.dia)return["a",["화장대 위 일기장의 자물쇠를 열어야 한다. 할머니가 가장 아끼던 사람과 관계있는 숫자일 것이다.","현관에서 챙긴 전단에 날짜가 하나 있다.","2003년 1월 9일생 → 109"]];
+ if(!f.jh)return["b",["안방의 다른 곳도 둘러보자.","장롱, 침대, 침대 밑, 사진첩, 반짇고리.","세 곳 이상 보면 누군가 찾아옵니다."]];
+ return["c",["안방 정리를 마무리하자.","‘안방 정리를 마친다’","‘안방 정리를 마친다’"]]};
+
+/* ================= 4장 「해 질 녘」 ================= */
+CHAP[4]={name:"해 질 녘",day:"수요일 저녁",room:"r4s",text:"오후 다섯 시. 해가 마당 담장 위로 낮게 걸렸다. 거실과 부엌, 안방의 1차 분류가 끝나 가고, 남은 곳은 작은방과 보일러실이다.\n도경은 복도 끝에 서서 카메라를 든다. 아침에 한 번, 점심에 한 번 찍은 자리다. 작업 전후를 같은 구도로 남기는 건 회사의 규칙이다. 셔터 소리가 빈집에 크게 울린다.",
+ after(){if(!has("cam"))give("cam");sys("현장 카메라 — 복도 사진 (저녁)을 찍었다.")}};
+function seen4(){const f=F();f.n=(f.n||0)+1;if(f.n>=2&&!f.snd1){f.snd1=1;setTimeout(()=>{ceil("천장 — 톡. 톡.");say("도경이 고개를 든다. 소리는 멈춘다. 오래된 집은 원래 천장에서 소리가 난다. 나무가 식으면서 내는 소리일 수도 있다.");ceil("천장 — 사르륵. 무언가 끌리는 소리.");say("쥐겠지.");note("t7","작은방 — 해 질 무렵 천장에서 난 소리. 톡톡, 그리고 끌리는 소리")},60)}}
+function boilerKeys(){choose([{t:"빨간 열쇠",f:()=>{say("들어가지 않는다.");boilerKeys()}},{t:"노란 열쇠",f:()=>{say("들어가지 않는다.");boilerKeys()}},{t:"파란 열쇠",f:()=>{F().bo=1;go("r4b","철컥. 문이 열린다. 할머니 메모대로다. “파란 건 보일러.”")}},{t:"그만둔다",f:()=>say("열쇠꾸러미를 넣는다.")}])}
+const PHOTOS={am:["아침","복도 바닥에 상자가 없다. 환풍구 날개 여섯 장이 모두 닫혀 있다."],noon:["점심","복도 바닥에 ‘폐기’ 상자 두 개. 환풍구 날개 여섯 장이 모두 닫혀 있다."],pm:["저녁","복도 바닥에 상자 네 개. 환풍구 날개 하나가 비어 있다. 그 자리만 까맣다."]};
+function openPhotos(){let sel="am";openPanel({draw(el){el.innerHTML='<div class="lbl">현장 사진 비교 — 같은 복도, 같은 구도</div><div class="row">'+Object.keys(PHOTOS).map(k=>`<button class="btn${k===sel?" sel":""}" data-p="${k}">${PHOTOS[k][0]}</button>`).join("")+`</div><p>${PHOTOS[sel][1]}</p><div class="lbl">확대할 곳을 누르세요</div><div class="row"><button class="btn" data-z="floor">복도 바닥</button><button class="btn" data-z="fan">천장 환풍구</button><button class="btn" data-z="wall">벽과 문</button></div><div class="row"><button class="btn" data-x="1">닫기</button></div>`;
+ el.onclick=e=>{const d=e.target.dataset;if(d.x)return closePanel();if(d.p){sel=d.p;render();return}if(!d.z)return;S.from=S.log.length;
+  if(d.z==="floor")return say("상자는 내가 옮긴 거야. 다른 데.");if(d.z==="wall"||sel!=="pm")return say("여긴 세 장 다 똑같아.");PANEL=null;eyeFound()}}})}
+function eyeFound(){const f=F();f.eye=1;say("확대할수록 사진이 거칠어진다. 까만 칸 안, 픽셀 사이로 희끄무레한 것이 떠오른다.\n눈이다.\n한쪽 눈이 환풍구 틈에서 카메라를, 그러니까 도경을 내려다보고 있다. 사진 속의 도경은 그걸 몰랐다. 셔터를 누르고 돌아서서, 보일러실 쪽으로 걸어갔다.\n도경은 카메라를 무릎에 내려놓는다. 대시보드 시계는 오후 6시 41분이다. 집은 차창 너머에 그대로 있다. 불 꺼진 창 다섯 개.");note("eye","현장 사진 — 저녁 복도 사진, 환풍구 날개가 빠진 틈에 사람의 눈");used("t7","천장의 소리는 쥐가 아니었다");after4()}
+function after4(del){const o=[{t:"다시 집으로 들어간다.",f:()=>{say("도경은 차 문손잡이에 손을 얹었다가 내린다. 혼자서, 밤에, 남의 집 천장을 뜯을 수는 없다. 위에 있는 게 사람이라면 더더욱.\n내일. 날이 밝으면.");log4()}},{t:"박 팀장에게 전화한다.",f:()=>{say("박 팀장: “뭐? 눈? 야, 도경아. 너 오늘 혼자 해서 피곤한 거야. 그 집 노인네 혼자 살다 간 집이야. 구청 서류에도 그렇게 돼 있고.”\n박 팀장: “괜히 일 키우지 말고. 의뢰인 말대로 금요일까지 끝내. 알았지?”\n전화가 끊긴다. 도경은 사진을 지우지 않는다.");log4()}}];
+ if(!del)o.push({t:"사진을 지운다.",f:()=>{say("삭제 버튼 위에서 손가락이 멈춘다. 지울 수 없다. 현장 사진은 작업 일지의 일부다.");after4(1)}});choose(o)}
+function log4(){say("작업 일지 — ‘수요일. 거실, 부엌, 안방 1차 분류 완료. 보일러 가동 중(외출 모드). 보일러실 건조대에 젖은 빨래 있음. 작은방 붙박이장 천장판 잠김. 복도 저녁 사진 이상 — 확인 필요.’\n도경은 마지막 줄을 한참 보다가, 지우지 않고 일지를 덮는다.");F().end=1;render()}
+Object.assign(ROOMS,{
+r4s:{name:"작은방",desc:"재봉틀, 창가의 털실 바구니, 미닫이 붙박이장. 복도 끝에 보일러실로 나가는 부엌 뒷문.",spots:[
+{n:"재봉틀",look(){const f=F();if(f.sew)return say("바늘에 꿰인 연한 회색 털실.");f.sew=1;seen4();say("발로 밟는 옛날 재봉틀이다. 덮개 위에 먼지가 없다. 바늘에 꿰인 실은 연한 회색 털실이다.\n재봉틀에 털실이라니, 이상하다.");sortItem("sewing","재봉틀",["trash","keep"])}},
+{n:"창가의 바구니",look(){const f=F();if(f.bas)return say("가계부의 ‘털실 2’가 떠오른다. 한 달에 두 뭉치씩 6년이면, 이 방 하나로는 모자란다.");f.bas=1;seen4();say("털실 뭉치가 색깔별로 가득하다. 회색, 남색, 겨자색. 반쯤 감다 만 실타래도 있다.");if(hasN("t5"))say("가계부의 ‘털실 2’가 떠오른다. 한 달에 두 뭉치씩 6년이면, 이 방 하나로는 모자란다.");sortItem("yarn","털실 바구니",["trash","keep"])}},
+{n:"붙박이장",look(){const f=F();if(f.cl)return say("위에서 잠그려면, 위에 누가 있어야 한다. 도경은 그 생각을 길게 하지 않는다. 옛날 집에는 별 구조가 다 있다.");f.cl=1;seen4();say("미닫이 붙박이장 안은 비어 있다. 옷걸이 몇 개와 방충제뿐이다.\n장 안쪽 천장에 네모난 천장판이 있다. 밀어 보지만 꿈쩍하지 않는다. 작업용 손전등을 비추자 판 가장자리에 새 나사 자국이 보인다. 위에서 걸쇠를 건 모양이다.\n다락 입구인가 보네. 위에서 잠겨 있어.");note("hatch","작은방 — 붙박이장 천장판이 안쪽(위쪽)에서 잠겨 있다")},use:{hammer(){say("아직은 아니다. 남의 집 천장을 함부로 뜯을 수는 없다.")}}},
+{n:"방바닥",look(){const f=F();if(f.fl)return say("방석 하나 크기의 눌린 자국. 붙박이장 바로 앞.");f.fl=1;seen4();say("장판 위에 동그랗게 눌린 자국이 있다. 방석 하나 크기다. 자국은 붙박이장 바로 앞에 있다.")}},
+{n:"보일러실 문",show:()=>!F().bo,look(){say("부엌 뒷문 옆, 바깥으로 난 철문이다. 자물쇠가 걸려 있다.")},use:{keys(){boilerKeys()}}},
+nav("보일러실로","r4b","보일러실로 들어간다.",()=>F().bo&&!F().snd2),
+{n:"오늘은 여기까지",show:()=>F().snd2&&!F().car,look(){F().car=1;go("r4c","대문을 잠그고 차에 탄다. 시동을 켜기 전, 오늘 작업 일지를 쓰려고 카메라를 꺼낸다. 아침, 점심, 저녁. 같은 복도를 같은 구도로 찍은 사진 세 장.\n정리 전후 비교용이니까, 달라진 게 짐뿐이어야 하는데.")}}]},
+r4b:{name:"보일러실",desc:"오래된 기름 보일러, 접이식 빨래 건조대, 선반.",spots:[
+{n:"기름 보일러",look(){const f=F();if(f.boi)return say("온도는 ‘외출’. 집은 아직 식지 않았다.");f.boi=1;say("오래된 기름 보일러다. 전원은 꺼져 있지 않다. 온도는 ‘외출’에 맞춰져 있다. 혼자 살던 노인이 4일 전 죽었다면, 집은 이미 식었어야 한다.\n구청에서 끄는 걸 잊었나.")}},
+{n:"빨래 건조대",look(){const f=F();if(f.lau)return say("도경은 건조대를 그대로 둔다. 왜 그랬는지는 스스로도 잘 모른다.");f.lau=1;say("보일러 옆, 따뜻한 쪽에 작은 접이식 건조대가 펴져 있다. 긴팔 티셔츠 두 장, 양말 세 켤레, 속옷 몇 개. 모두 작다. 할머니 옷이 아니다. 할머니의 옷은 안방 장롱에서 이미 봤다. 몸빼와 조끼, 내복.\n티셔츠 소매를 만져 본다. 아직 축축하다. 오늘 아침에 넌 빨래다.\n이웃이 빨래를 맡겼나. 아니면…\n젖은 걸 상자에 넣을 수는 없지. 내일 다시 보자.");note("t8","보일러실 — 아직 마르지 않은 작은 긴팔 옷과 양말")}},
+{n:"선반",look(){const f=F();if(f.sh)return say("쥐가 있는 집이라면 쥐약이 뜯겨 있었을 것이다.");f.sh=1;say("세제와 고무장갑, 쥐약 한 통. 쥐약 상자는 뜯지도 않은 새것이다.")}},
+{n:"보일러실을 나온다",look(){const f=F();if(!f.lau)return say("아직 건조대를 보지 않았다.");f.snd2=1;S.room="r4s";ceil("천장 — 툭.");say("이번에는 도경의 머리 바로 위, 복도 천장이다. 쥐가 내기에는 무거운 소리다. 도경은 작업용 손전등을 켜고 천장을 비춘다. 누렇게 바랜 천장지, 그리고 복도 끝의 둥근 환풍구 하나. 날개가 여섯 장 달린 낡은 환풍구다.\n그 이상은 아무것도 없다.\n오늘은 여기까지.")}}]},
+r4c:{name:"퇴근길 차 안",desc:"대문 앞에 세운 차. 차창 너머로 불 꺼진 집.",spots:[
+{n:"현장 카메라 (복도 사진 3장)",show:()=>!F().eye,look(){openPhotos()}},
+{n:"작업 일지를 덮는다",show:()=>F().end,look(){choose([{t:"시동을 건다 (4장 종료)",f:()=>{S.over=4;render()}},{t:"조금 더 앉아 있는다",f:()=>say("불 꺼진 창 다섯 개를 본다.")}])}}]}});
+GOAL[4]=()=>{const f=F();
+ if(!f.bo)return["a",["작은방을 둘러본 뒤 보일러실로 가야 한다.","보일러실 문에 열쇠꾸러미를 쓰자. 할머니 메모를 떠올려 보자.","열쇠꾸러미 → 보일러실 문 → 파란 열쇠"]];
+ if(!f.snd2)return["b",["보일러실을 살펴보자.","빨래 건조대를 꼭 보세요.","건조대를 본 뒤 ‘보일러실을 나온다’"]];
+ if(!f.car)return["c",["오늘 작업은 여기까지.","‘오늘은 여기까지’","‘오늘은 여기까지’"]];
+ if(!f.eye)return["d",["도경이 옮긴 것 말고, 혼자서 달라진 것이 있다.","고개를 들어 보자. 천장에서 소리가 났었다.","저녁 사진 → 천장 환풍구"]];
+ return["e",["일지를 마무리하자.","선택지를 고른 뒤 ‘작업 일지를 덮는다’","‘작업 일지를 덮는다’"]]};
+
+/* ================= 5장 「제자리」 ================= */
+CHAP[5]={name:"제자리",day:"목요일 아침",room:"r5h",text:"목요일 아침 여덟 시. 도경은 약속보다 한 시간 일찍 왔다. 어젯밤 잠을 거의 자지 못했다.\n대문을 열기 전에 담장 너머로 집을 올려다본다. 지붕 아래 작은 환기창이 하나 있다. 어제는 보지 못한 창이다. 안쪽에서 두꺼운 천으로 막혀 있다.\n현관에 들어서자 집 안이 따뜻하다. 어제와 같은 냄새에 하나가 더 섞여 있다. 데운 밥 냄새다.",
+ after(){ceil("천장 — …….");say("천장은 조용하다. 너무 조용해서, 누가 숨을 참고 있는 것 같다.")}};
+const KTAB=[["ㅣ","겉뜨기","ㄱ"],["ㅡ","안뜨기","ㄴ"],["V","코늘리기","ㅅ"],["Λ","코줄이기","ㅇ"],["O","걸기코","ㅜ"],["●","빼뜨기","ㅔ"],["X","꼬아뜨기","ㅛ"],["★","구슬뜨기","ㅏ"],["⌒","끌어올리기","ㅁ"],["□","코막음","ㄹ"]];
+const KT=()=>'<table class="res"><tr><th>기호</th><th>뜨개 용어</th><th>한글</th></tr>'+KTAB.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")+'</table>';
+function openKnit(sym,ans,okf,lbl){openPanel({draw(el){el.innerHTML=`<div class="lbl">${lbl||"뜨개 기호 해독 — ‘하은이랑 약속’ 표"}</div><span class="knit">${sym}</span>${KT()}<div class="row"><input id="kin" placeholder="한글로 입력"><button class="btn" id="kb">맞춰 본다</button><button class="btn" id="kx">닫기</button></div>`;
+ $("kx").onclick=closePanel;const go2=()=>{S.from=S.log.length;const v=$("kin").value.replace(/\s/g,"");if(v===ans){PANEL=null;okf()}else{$("kin").value="";const A=[...ans];say([...v].length===A.length&&[...v].every(c=>A.includes(c))?"글자는 맞는 것 같은데, 말이 안 돼.":"다시 하나씩 대조해 보자.")}};$("kb").onclick=go2;$("kin").onkeydown=e=>{if(e.key==="Enter")go2()}}})}
+function knit1Done(){const g=G(),f=F();g.dec=1;f.kn=1;say("기호가 하나씩 흐려지고, 그 자리에 동글동글한 글씨가 떠오른다. 뜨개 노트 뒷장에서 본 그 글씨다.");knit("누구세요");say("도경은 쪽지를 든 채 천장을 올려다본다.");ceil("천장 — …….");say("대답이 없다. 없는 게 답이다. 위의 사람은 지금 도경이 쪽지를 읽는 걸 듣고 있다.\n하은이. 일기에 나온 둘이서만 아는 글자. 다른 사람일 리 없어.");note("k1","쪽지 — “누구세요.” 할머니와 하은이 둘이서만 쓰던 기호");sys("이제 뜨개 기호로 쓴 쪽지는 해독되어 한글로 보인다.");if(hasN("d1"))used("d1","일기의 ‘둘이서만 아는 글자’가 쪽지로 왔다");
+ setTimeout(()=>choose([{t:"천장을 향해 “하은 씨?”라고 부른다.",f:()=>{g.called=1;ceil("천장 — 톡, 톡, 톡톡톡. 멀어지는 발소리.");say("소리는 다락 가장 안쪽, 보일러실 위 쪽으로 도망가서 멈춘다. 그다음은 아무 소리도 없다.\n이름을 불렀어. 여섯 해 동안 이 집에서 그 이름을 소리 내어 부른 사람은 할머니뿐이었을 거야.");sms5()}},{t:"아무 말도 하지 않는다.",f:()=>{g.called=0;say("도경은 쪽지를 접어 뜨개 노트 사이에 끼운다. 소리로 물으면 소리로 도망칠 것이다. 글로 물었으니 글로 답해야 한다.");sms5()}}]),60)}
+function sms5(){setTimeout(()=>{msg("오늘 오후 세 시에 부동산 사장님이랑 갑니다. 집 보여줄 거라, 방마다 깔끔하게 부탁드려요. 특히 작은방이랑 보일러실. — 임정호");say("보일러실. 어떻게 알지? 어제는 안방까지밖에 안 들어왔는데.");note("jsms","정호의 문자 — 작은방과 보일러실을 콕 집어 말했다");F().end=1;render()},60)}
+Object.assign(ROOMS,{
+r5h:{name:"현관",desc:"신발장. 어제 정리한 상자들이 복도에 쌓여 있다.",spots:[
+{n:"신발장",look(){const f=F();if(f.sh)return say(G().box.slipper?"실내화는 제자리에 있다. 뒤꿈치를 가지런히 맞춰서.":"고무신 옆 자리가 비어 있다.");f.sh=1;
+ say((G().box.slipper?"실내화가 신발장 옆 제자리에 돌아와 있다. 할머니 고무신 옆, 뒤꿈치를 가지런히 맞춰서.":"실내화가 없다. 고무신 옆 자리가 비어 있다.")+"\n…내가 옮긴 게 아니야.");note("slip2","현관 — 하늘색 실내화가 밤사이 움직였다")}},
+nav("거실로","r5l","거실로 들어간다."),nav("부엌으로","r5k","부엌으로 간다.")]},
+r5l:{name:"거실",desc:"분류를 마친 상자들. 복도 끝 천장에 둥근 환풍구.",spots:[
+{n:"폐기 상자",look(){const f=F();if(f.cap)return say("겨울옷 상자. 회색 털모자 하나만 없다.");f.cap=1;say("어제 퇴근 전, 안방 장롱 가운데 칸의 겨울옷을 한꺼번에 담은 상자다. 맨 위에 회색 털모자가 있었다. 할머니가 직접 뜬 것이다. 방울 한쪽이 조금 느슨했다. 그것만 기억난다.\n모자가 없다. 목도리와 장갑은 그대로다. 모자 하나만 없다.\n제일 따뜻한 것 하나만.");note("t9","폐기 상자 — 할머니가 뜬 회색 털모자가 밤사이 사라졌다");
+ choose([{t:"겨울옷 상자를 ‘보관’으로 옮긴다.",f:()=>{G().box.winter="keep";(G().bn=G().bn||{}).winter="겨울옷 상자";say("도경은 상자에 붙은 ‘폐기’ 스티커를 떼고, 매직으로 ‘보관’이라고 쓴다. 소리 내어 말하지는 않는다. 그래도 글씨는 크게 쓴다. 위에서도 보이도록.");ceil("천장 — 톡.");trust(1)}},{t:"그대로 둔다.",f:()=>{G().box.winter="trash";(G().bn=G().bn||{}).winter="겨울옷 상자";say("도경은 상자 뚜껑을 닫는다. 의뢰서는 ‘나머지 전부 폐기’였다.")}}])}},
+{n:"복도 환풍구",look(){const f=F();if(f.fan)return say("누군가 날개를 도로 끼워 넣었다. 도경이 본 걸 알고 있다는 뜻이다.");f.fan=1;say("도경은 복도 끝에 서서 천장을 올려다본다. 날개 여섯 장이 모두 닫혀 있다. 어제 저녁 사진과 달리 빈 칸이 없다.\n도경은 카메라를 들었다가 내린다. 오늘 아침 사진은 찍지 않는다.")}},
+nav("현관으로","r5h","현관으로 나간다."),nav("부엌으로","r5k","부엌으로 간다.")]},
+r5k:{name:"부엌",desc:"어제 비워 둔 부엌. 데운 밥 냄새.",spots:[
+{n:"싱크",look(){const f=F();if(f.sk)return say("씻어 놓았어. 숨어 사는 사람이 설거지를 했어.");f.sk=1;say("어제 비워 둔 싱크에 물기가 있다. 건조대에는 밥그릇 하나와 분홍 꽃무늬 수저 한 벌이 엎어져 있다. 물이 아직 다 빠지지 않았다."+(G().box.spoon==="keep"?" 보관 상자의 테이프가 뜯겨 있고, 수저 한 벌이 빠져 있다.":"")+"\n전기밥솥의 보온 램프가 켜져 있다. 뚜껑을 열자 설익은 밥이 한 공기 남아 있다. 어제 본 쌀 포대가 생각난다. 바닥에 남았던 마지막 한 줌으로 지은 밥이다.\n누군가 밤사이 설거지까지 해 두었다.");note("meal","부엌 — 밤사이 누군가 밥을 짓고, 그릇 하나와 분홍 꽃무늬 수저로 먹고, 씻어 두었다");used("t4","건조대의 수저 두 벌은 손님의 것이 아니었다")}},
+{n:"냉장고",look(){const f=F();if(f.fr)return say("반찬을 고른 게 아니라, 티가 덜 나는 것을 골랐다.");f.fr=1;say("어제 폐기 상자에 담으려던 멸치볶음이 절반 줄었다. 다른 반찬은 손대지 않았다. 우유는 그대로다.")}},
+{n:"식탁",show:()=>!F().kn,look(){const f=F();if(!f.tb){f.tb=1;say("식탁 한가운데에 접힌 종이 한 장이 있다. 가계부에서 찢은 종이다. 글자는 없다. 연필로 그린 기호가 한 줄 나란히 있다.");knit("ㅡ O ㅣ O V ● Λ X");say("뜨개 기호다. 어제 반짇고리에서 본.")}
+ if(!has("knit")){give("knit");say("반짇고리의 뜨개 노트를 다시 챙겨 온다.")}openKnit("ㅡ O ㅣ O V ● Λ X","누구세요",knit1Done)}},
+{n:"아침 정리를 마친다",show:()=>F().end,look(){choose([{t:"쪽지를 노트에 끼운다 (5장 종료)",f:()=>{S.over=5;render()}},{t:"조금 더 둘러본다",f:()=>say("부엌을 한 번 더 둘러본다.")}])}},
+nav("거실로","r5l","거실로 간다."),nav("현관으로","r5h","현관으로 나간다.")]}});
+GOAL[5]=()=>{const f=F();
+ if(!f.kn)return["a",["부엌 식탁에 기호로 쓴 쪽지가 있다. 뜨개 노트 맨 앞장의 표가 열쇠다.","기호 하나가 한글 자음이나 모음 하나다. ㅡ O 는 ㄴ ㅜ, 첫 글자는 ‘누’다.","ㄴㅜ ㄱㅜ ㅅㅔ ㅇㅛ → 누구세요"]];
+ if(!f.end)return["b",["쪽지에 어떻게 반응할지 고르자.","선택지를 고르세요.","선택지를 고르세요."]];
+ return["c",["아침 정리를 마무리하자. 거실의 폐기 상자도 확인해 보자.","‘아침 정리를 마친다’","‘아침 정리를 마친다’"]]};
+
+/* ================= 6장 「뜨개 편지」 ================= */
+CHAP[6]={name:"뜨개 편지",day:"목요일 오전",room:"r6",text:"목요일 오전 열 시. 도경은 식탁에 앉아 뜨개 노트를 펼친다. 맨 앞장의 표 다음 장에 기호가 더 있다. 연필 글씨로, 나중에 하나씩 더해 간 표다. 한글 자음과 모음이 다 있다.\n여섯 해 동안 이걸로 얘기한 거야.",
+ after(){G().dec=1;if(!has("knit"))give("knit");sys("뜨개 노트 — 전체 표를 얻었다. 이제 뜨개 기호로 답장을 쓸 수 있다.")}};
+/* 한글 문장을 뜨개 기호 줄로 바꿔 보여 준다 (표시용) */
+const KSYM=["ㅣ","ㅡ","V","Λ","O","●","X","★","⌒","□","∩","◇","/","\\","△","+","Ω","≡","∪","#"];
+function enc(t){return [...t].map(c=>{const k=c.charCodeAt(0);if(k<0xAC00||k>0xD7A3)return c===" "?"  ":"";const i=k-0xAC00,a=Math.floor(i/588),b=Math.floor(i%588/28),z=i%28;return KSYM[a%20]+KSYM[(b+7)%20]+(z?KSYM[(z+3)%20]:"")}).join(" ")}
+function hNote(lines){knit(enc(lines[0].slice(0,12))+" …");say("기호가 먼저 보이고, 잠시 뒤 한글로 바뀐다.");lines.forEach(l=>knit(l))}
+function writeReply(text,after){say("뜨개 노트의 표를 보며 한 글자씩 기호로 옮긴다.");knit(enc(text));say("“"+text+"” — 쪽지를 식탁에 둔다.");after()}
+function s6(){const f=F(),g=G();
+ if(!f.food)return choose([{t:"김밥 한 줄과 귤, 보온병을 식탁에 둔다.",f:()=>{f.food=1;g.food=1;trust(1);say("어제 내내 뜨겁게 먹은 게 없었을 것이다. 오늘 아침의 설익은 밥이 아마 그 집의 마지막 쌀이었다.");s6()}},{t:"아무것도 두지 않는다.",f:()=>{f.food=2;g.food=0;say("도경은 가방을 닫는다. 먼저 상대가 누구인지 알아야 한다.");s6()}}]);
+ if(!f.r1)return choose([{t:"“정리하러 온 사람이에요.”",f:()=>{f.r1="a";trust(1);writeReply("정리하러 온 사람이에요",n1)}},{t:"“나오세요.”",f:()=>{f.r1="b";writeReply("나오세요",n1)}},{t:"“누구에게도 말하지 않을게요.”",f:()=>{f.r1="c";trust(2);writeReply("누구에게도 말하지 않을게요",n1)}}]);
+ if(!f.r2)return choose([{t:"“의뢰는 그 사람이 했어요. 하지만 난 그 사람 편이 아니에요.”",f:()=>{f.r2="t";writeReply("의뢰는 그 사람이 했어요 하지만 난 그 사람 편이 아니에요",()=>{hNote(["의뢰한 거 알아요. 어제 점심에 왔어요. 목소리 들었어요."]);n2()})}},{t:"“다른 사람이 보냈어요. 회사에서요.”",f:()=>{f.r2="l";g.lied=1;writeReply("다른 사람이 보냈어요 회사에서요",()=>{hNote(["거짓말. 어제 점심에 왔잖아요. 다 들었어요."]);n2()})}}]);
+ if(!f.r3)return choose([{t:"“오후 세 시에 그 사람이 와요. 숨어 있어요.”",f:()=>{f.r3=1;g.warned=1;writeReply("오후 세 시에 그 사람이 와요 숨어 있어요",()=>{hNote(["알아요. 빨래랑 그릇 치워 주세요. 제가 내려가면 소리 나요.","다락 얘기는 하지 마세요. 절대요."]);oh6()})}},{t:"아무것도 쓰지 않는다.",f:()=>{f.r3=2;g.warned=0;say("도경은 뜨개 노트를 덮는다. 알려주면 위의 사람은 더 깊이 숨을 것이다. 그게 좋은 일인지 알 수 없다.");oh6()}}]);
+ say("식탁 위에는 쪽지들이 가지런히 놓여 있다.")}
+function n1(){const f=F(),g=G();say("입력을 마치면 도경은 쪽지를 식탁에 두고 거실로 나간다. 일부러 안방 문을 닫고, 작업하는 소리를 크게 낸다. 상자 테이프를 길게 뜯는다.");ceil("천장 — …톡.");ceil("복도 — 아주 작게, 붙박이장 문이 열리는 소리.");
+ say("십 분 뒤 부엌으로 돌아가면, 쪽지 아래에 새 종이가 있다."+(g.food?" 김밥과 귤이 없다. 보온병 뚜껑은 꼭 닫혀 있다.":""));
+ const L=[g.called?"그 사람이 보냈어요?":"왜 가만히 있어요?",{a:"정리하면 다 버려요? 할머니 것도?",b:"안 나가요. 나가면 돌려보내잖아요.",c:"할머니도 그렇게 말했어요. 그래서 여기 있었어요."}[f.r1]];if(g.food)L.push("김밥 고맙습니다");hNote(L);say("글씨가 알아보기 어렵게 떨린다. 기호를 그리는 손이 힘이 없었다.");s6()}
+function n2(){const f=F(),g=G();say("이번에는 오래 기다려야 한다. 도경은 그동안 작은방 재봉틀과 털실 바구니를 정리한다. 붙박이장 쪽은 보지 않는다.\n돌아와 보면 쪽지가 길다.");
+ const L=[];if(g.gave&&g.gave.diary)L.push("일기 그 사람한테 줬죠. 다 봤어요. 환풍구에서.");else L.push("노트 주지 마세요. 할머니 일기도요. 그 사람이 찾는 거예요.");
+ L.push(g.lied?"털실은 할머니가 달마다 두 개씩 사 왔어요. 하나는 제 거예요.":"털실은 할머니가 달마다 두 개씩 사 왔어요. 하나는 제 거예요. 다른 것도 다 할머니가 사 왔어요. 저는 밖에 못 나갔어요.");
+ L.push("보일러실 빨래도 제 거예요. 그 사람은 보일러실엔 안 들어왔어요. 그래서 거기 널었어요."+(g.food?" 그래도 김밥은 고마웠어요.":""));hNote(L);
+ used("t5","가계부의 ‘털실 2’와 ‘생리대’는 하은의 것이었다");used("t8","보일러실의 작은 빨래는 하은의 것이었다");if(!(g.gave&&g.gave.diary))note("h2","하은의 쪽지 — “노트 주지 마세요. 할머니 일기도요. 그 사람이 찾는 거예요.”");else note("h2","하은의 쪽지 — “일기 그 사람한테 줬죠. 다 봤어요. 환풍구에서.”");
+ say("오후 세 시에 정호가 온다. 알려 줄지 고른다.");s6()}
+function oh6(){setTimeout(()=>{say("열두 시 반. 대문 쪽에서 오 여사가 부른다. 손에 똑같은 반찬통 두 개를 들고 있다.\n오 여사: “정리하는 양반, 점심은 먹고 하는 거야? 나 이거 버릇이 돼서. 순례 언니한테 맨날 두 통씩 주던 거라.”");
+ choose([{t:"받는다.",f:()=>{G().oh6=1;say("오 여사: “통은 나중에 담장 위에 올려 두어. 언니도 그랬어.”\n도경은 한 통을 식탁 위 쪽지 옆에 둔다.");F().end=1;render()}},{t:"괜찮다고 한다.",f:()=>{G().oh6=0;say("오 여사: “그럼 말고. 이제 줄 사람도 없네.”\n오 여사는 반찬통을 들고 돌아서다가, 지붕 쪽을 한 번 올려다본다.");F().end=1;render()}}])},60)}
+Object.assign(ROOMS,{
+r6:{name:"부엌 식탁",desc:"뜨개 노트를 펼쳐 둔 식탁. 도경의 가방에는 점심으로 사 온 김밥 두 줄과 귤 세 개, 보온병의 보리차.",spots:[
+{n:"식탁 (답장 쓰기)",show:()=>!F().end,look(){s6()}},
+{n:"오후 세 시를 기다린다",show:()=>F().end,look(){choose([{t:"점심을 마친다 (6장 종료)",f:()=>{S.over=6;render()}},{t:"쪽지를 다시 읽는다",f:()=>say("떨리는 기호들. 한 글자씩 힘을 주어 그은 자국.")}])}}]}});
+GOAL[6]=()=>{const f=F();if(!f.end)return["a",["식탁에서 하은과 쪽지를 주고받자.","‘식탁 (답장 쓰기)’를 누르고 하고 싶은 말을 고르세요.","고르는 말에 따라 하은의 반응이 달라집니다."]];return["b",["정호가 오기 전에 점심을 마치자.","‘오후 세 시를 기다린다’","‘오후 세 시를 기다린다’"]]};
+
+/* ================= 7장 「유족」 ================= */
+CHAP[7]={name:"유족",day:"목요일 오후",room:"r7",text:"오후 두 시 오십삼 분. 도경은 집 안을 한 바퀴 돈다. 점심을 먹는 사이 작은방 털실 바구니 위에 무언가 올라와 있었다. 가늘고 길게 뜬 회색 목도리, 끝에 뜨개바늘이 꽂혀 있다. 밤새 뜬 것이다.\n지금 집 안에 남은 ‘두 번째 사람’의 흔적은 네 가지다. 부엌 식탁의 뜨개 기호 쪽지, 부엌 건조대의 그릇 두 개와 분홍 꽃무늬 수저, 보일러실의 작은 빨래, 작은방의 뜨다 만 목도리.",
+ after(){ceil("마당 — 자갈 밟는 소리. 두 사람이다.");say("일찍 왔어.");sys("정호는 거실 → 부엌 → 보일러실 → 작은방 순서로 둘러본다. 정호가 다음 방으로 옮기기 전에 흔적을 하나만 치울 수 있다. 정호가 들어간 방의 흔적은 더 이상 치울 수 없다.")}};
+const TR={note:["식탁의 쪽지를 치운다.","도경은 쪽지를 뜨개 노트 사이에 끼워 가방에 넣는다.","k"],dish:["건조대의 그릇을 치운다.","그릇과 수저를 찬장 안쪽 깊이 넣는다. 분홍 꽃무늬가 보이지 않게 뒤집어서.","k"],lau:["보일러실 빨래를 치운다.","도경은 보일러실로 뛰어가 축축한 옷을 한 아름 걷어 자기 작업 가방에 욱여넣는다.","b"],scarf:["작은방 목도리를 치운다.","목도리를 뜨개바늘째 돌돌 말아 털실 바구니 밑에 넣는다.","s"]};
+const left7=()=>Object.keys(TR).filter(k=>!F()["c_"+k]);
+function clean7(rooms,next,extra){const o=left7().filter(k=>rooms.includes(TR[k][2])).map(k=>({t:TR[k][0],f:()=>{F()["c_"+k]=1;say(TR[k][1]);next()}}));(extra||[]).forEach(x=>o.push(x));if(!o.length){say("치울 수 있는 흔적이 없다.");return next()}choose(o)}
+function t7(){const f=F(),g=G();f.turn=(f.turn||0)+1;
+ if(f.turn===1){ceil("현관 — 정호가 중개인과 이야기한다. 다음은 거실.");say("대문이 열리고, 정호가 먼저 들어온다. 오늘도 검은 장우산을 들었다. 뒤로 점퍼 차림의 중개인이 따라온다.\n정호: “수고하세요. 이분은 최 사장님. 우리 어머니 집 맡아 주실 분이에요.”\n최 사장: “아이고, 마당이 넓네. 요즘 이런 집 찾는 사람 많아요.”\n두 사람이 신발장 앞에서 평수를 이야기하는 동안, 도경은 하나를 치운다.");return clean7(["k","b","s"],t7)}
+ if(f.turn===2){ceil("거실 — 구두 소리. 정호는 신발을 벗지 않는다.");say("정호가 거실에 쌓인 상자들을 내려다본다. 매직 글씨를 하나씩 읽는다. ‘폐기’, ‘폐기’, ‘유족에게’. 그리고 끝에 ‘따로’가 있다.\n정호: “‘따로’는 뭐예요?”");
+  return choose([{t:"“파손된 물건이에요. 보험 처리용이에요.”",f:()=>{say("정호: “아, 그렇구나.” 정호는 더 묻지 않는다.");w2()}},{t:"“아직 분류 전이에요.”",f:()=>{say("정호: “금요일 아침엔 다 나눠져 있겠죠?” 정호가 상자 뚜껑을 손끝으로 두드린다. 열어 보지는 않는다.");w2()}}]);
+  function w2(){if(g.box.winter==="keep")say("정호: “어머니 옷은 다 버리셔도 돼요. 보관할 거 없어요.”");say("정호가 상자를 보는 동안, 도경은 하나를 더 치운다.");clean7(["k","b","s"],t7)}}
+ if(f.turn===3){ceil("부엌 — 구두 소리. 최 사장이 싱크 수도를 틀어 본다.");
+  if(!f.c_note){say("정호가 식탁의 종이를 집어 든다. 기호를 한참 본다. “어머니 뜨개질 도안이네.” 종이를 구겨 폐기 상자에 던지지만, 눈은 종이가 떨어진 곳에서 한동안 떠나지 않는다.");tense(1,"7장 — 식탁의 쪽지")}
+  if(!f.c_dish){say("정호: “혼자 일하시는데 그릇을 두 개나 쓰셨네요.” 정호가 분홍 꽃무늬 수저를 집어 들었다가 내려놓는다. “꽃무늬네. 어머니 취향은 아닌데.”");tense(1,"7장 — 그릇 두 개")}
+  if(f.c_note&&f.c_dish)say("정호는 냉장고 문만 열어 보고 닫는다. “깔끔하네요.”");
+  say("그동안 도경은 하나를 더 치운다. (보일러실 또는 작은방만)");return clean7(["b","s"],t7)}
+ if(f.turn===4){say("정호가 부엌 뒷문을 열고 보일러실 앞에 선다. 도경이 열쇠꾸러미를 꺼내기 전에, 정호가 자기 열쇠고리에서 파란 테이프를 두른 열쇠 하나를 골라 꽂는다. 철컥.\n자기 열쇠가 있어. 새로 깎은 열쇠야.");note("jkey","보일러실 — 정호는 보일러실 열쇠를 따로 갖고 있다. 대문 열쇠의 새 복사본도 그의 것일 것이다");if(hasN("newkey"))used("newkey","대문 열쇠를 새로 깎아 간 사람은 정호였다");
+  const ex=[{t:"현장 카메라로 정호의 열쇠를 찍는다.",f:()=>{g.kphoto=1;say("도경은 작업 사진을 찍는 척, 보일러실 문을 구도에 넣는다. 자물쇠에 꽂힌 파란 열쇠와 정호의 손이 같이 찍힌다.\n정호: “사진은 왜요?”\n“작업 전 기록이에요. 회사 규칙이라.”\n정호: “…꼼꼼하시네.”");note("kphoto","현장 사진 — 보일러실 자물쇠에 꽂힌 정호의 열쇠");b4()}}];
+  return clean7(["s"],b4,ex);
+  function b4(){if(!f.c_lau){say("정호가 건조대에서 긴팔 티셔츠를 집어 든다. 얼굴에 가까이 대고 본다. “이건 누구 옷이에요?”");choose([{t:"“제 거예요. 갈아입을 작업복이에요.”",f:()=>{say("정호가 도경의 어깨와 티셔츠를 번갈아 본다. 티셔츠가 한참 작다. “그렇군요.”");tense(1,"7장 — 보일러실 빨래");c4()}},{t:"“모르겠어요. 원래 걸려 있었어요.”",f:()=>{say("정호는 티셔츠를 내려놓지 않는다. “마르지도 않았네.”");tense(1,"7장 — 보일러실 빨래");c4()}}])}else{say("정호는 보일러 화면을 본다. “아직 돌아가네. 구청에서 끄고 간다더니.” 정호가 전원을 끈다. 집이 식기 시작한다.");G().boilOff=1;c4()}}
+  function c4(){if(g.warned)return t7();ceil("천장 — 톡.");say("정호의 고개가 천장으로 올라간다.");choose([{t:"“그런데 사장님, 기름은 어떻게 할까요? 탱크에 절반은 남았던데.”",f:()=>{say("최 사장이 끼어든다. “그거 매수자한테 넘기면 돼요.” 정호의 시선이 내려온다.");t7()}},{t:"아무 말도 하지 않는다.",f:()=>{say("정호가 천장을 오래 본다. “쥐가 있나 보네.”");tense(1,"7장 — 천장 소리");t7()}}])}}
+ if(f.turn===5){ceil("작은방 — 구두 소리. 더는 치울 수 없다.");if(!f.c_scarf){say("정호가 바구니 위 목도리를 집어 든다. 뜨개바늘이 달랑거린다. “어머니가 뜨던 건가. 근데 어머니는 눈이 안 좋아서 이런 가는 실은 못 썼는데.”");tense(1,"7장 — 작은방 목도리")}
+  say("정호는 붙박이장 문을 연다. 텅 빈 장 안에 손을 넣어 천장판을 밀어 본다. 꿈쩍하지 않는다.\n최 사장: “위에 다락이에요? 그거 보여 주면 좋은데. 다락 있는 집 좋아하는 사람들 있거든요.”\n정호: “여기 어떻게 여는 거예요? 작업하면서 다락은 열어 보셨어요?”");
+  return choose([{t:"“다락은 안 열어 봤어요. 쓸 데 없는 데라고 하셔서요.”",f:()=>{say("정호: “그래요. 그럼 금요일에 제가 직접 볼게요.”");trust(1);ceil("천장 — ……");leave7()}},{t:"“아직 거기까지는 못 봤어요.”",f:()=>{say("정호: “내일 아침까지 다 정리되는 거죠?”");leave7()}},{t:"“안에서 잠겨 있더라고요.”",f:()=>{g.attic=1;say("정호의 손이 천장판에서 떨어진다. 아주 잠깐, 아무 말도 없다.\n정호: “안에서요?”");tense(2,"7장 — 다락이 안에서 잠겼다고 말함");leave7()}}])}}
+function leave7(){const g=G();say("최 사장이 먼저 대문을 나선다. 정호는 현관에 남는다. 말투가 달라져 있다. 목소리가 낮고 느리다.\n정호: “우리 딸 얘기, 현관에 전단 보셨죠. 열일곱에 집을 나갔어요. 어머니가 애를 너무 오냐오냐 키워서.”\n정호: “우리 딸 물건 나오면 꼭 저한테 주세요. 머리끈 하나라도요. 찾아야 하니까.”");
+ const fin=()=>{if(g.tense>=3)say("정호가 대문 앞에서 돌아선다.\n정호: “도경 씨는 일을 오래 하셨어요? 현장에서 남의 집안일에 끼어드는 사람들이 가끔 있다던데. 박 팀장님한테 얼핏 들었어요.”");ceil("마당 — 자갈 소리가 멀어진다.");oh7()};
+ if(g.gave&&g.gave.diary){say("정호: “어머니 일기 뒷장이 다 붙어 있더라고요. 혹시 떼어 낸 장 같은 거 없었죠?”");return choose([{t:"“없었어요.”",f:()=>{say("정호: “다행이네요.”");fin()}}])}fin()}
+function oh7(){const f=F();if(hasN("t10")){f.end=1;return render()}
+ say("오 여사가 담장 너머에서 정호의 차가 떠나는 것을 보고 있다.\n오 여사: “저 양반이 아들이야. 한 달에 한 번씩 와서 언니 울리고 갔지.”");
+ choose([{t:"“할머니 돌아가신 걸 처음 알린 게 누구예요?”",f:()=>{say("오 여사: “몰라. 구청에서 왔어. 근데 그날 새벽에 내가 웬 여자애를 봤는데… 모자를 푸욱 눌러쓰고 저기 구멍가게 앞 공중전화로 뛰어가더라고. 요즘 공중전화 쓰는 사람이 어디 있어.”");note("t10","오 여사 — 신고 전날 공중전화로 뛰어가던 젊은 여자");f.end=1;render()}},{t:"인사만 하고 들어간다.",f:()=>{say("오 여사: “그래, 수고해.”");f.end=1;render()}}])}
+Object.assign(ROOMS,{
+r7:{name:"집 안",desc:"정호와 중개인이 집을 둘러본다. 거실 → 부엌 → 보일러실 → 작은방.",spots:[
+{n:"정호가 움직인다",show:()=>!F().done7&&!F().end&&!CH,look(){F().done7=1;t7()}},
+{n:"대문을 닫는다",show:()=>F().end,look(){choose([{t:"집 안으로 돌아온다 (7장 종료)",f:()=>{S.over=7;render()}}])}}]}});
+GOAL[7]=()=>{const f=F();if(!f.end)return["a",["정호가 먼저 들어가는 방부터 치우자.","부엌에만 흔적이 두 개다. 정호가 부엌에 들어가기 전까지 턴이 두 번 있다.","쪽지 → 그릇 → 빨래 → 목도리 (쪽지와 그릇은 순서가 바뀌어도 된다). 다락은 안 열어 봤다고 하세요."]];return["b",["정호가 떠났다.","‘대문을 닫는다’","‘대문을 닫는다’"]]};
+
+/* ================= 8장 「테이프」 ================= */
+Object.assign(ITEMS,{kettle:["주전자","부엌의 알루미늄 주전자. 물을 끓이면 김이 오른다."],glasses:["깨진 안경","‘맞춘 날 2024. 3. — 돋보기 +3.0’. 렌즈 하나가 금 간 채 끼워져 있다. (핵심 유품)"],tape:["카세트 테이프","라벨에 할머니 글씨로 ‘전화’. (핵심 유품)"]});
+CHAP[8]={name:"테이프",day:"목요일 저녁",room:"r8a",text:"목요일 저녁 일곱 시. 도경은 퇴근하지 않았다. 보일러가 꺼진 집은 빠르게 식는다. 입김이 하얗게 보일 정도다.",
+ after(){say("도경은 보일러실에 가서 "+(G().boilOff?"전원을 다시 켜고 온도를 올린다.":"온도를 올린다."));ceil("천장 — 톡. …톡.");say("오늘 천장 소리는 도경이 움직일 때마다 따라온다. 안방으로 가면 안방 위로, 거실로 가면 거실 위로.\n내일 아침이면 상자를 넘겨야 해. 그 전에 이 집이 무슨 일을 겪었는지 알아야 해.")}};
+const coreSort=(id,name)=>coreOpt(id,name,["fam","trash","police","keep"]);
+function diaryBack(){const f=F();f.db=1;say("물을 끓여 김을 쐬면 풀이 녹아 한 장씩 떨어진다. 앞쪽보다 글씨가 작고, 뒤로 갈수록 커지고 비뚤하다.\n‘12월 끝. 밤 두 시에 하은이가 맨발로 왔다. 발이 파랬다. 눈길을 한 시간 걸었단다. 팔을 보여 주는데, 못 보겠다.’\n‘새벽에 정호가 전화했다. 녹음 버튼을 눌러 두었다. 그날 밤 통화는 317에서 멈췄다. 테이프는 전화기 안에 두고 잠가 뒀다. 열쇠는 노란 것.’\n‘정호가 보름이 지나서 신고를 했다고 한다. 동네에 전단이 붙었다. 전단은 우리가 만든 게 아니다. 우편함에 들어온 것은 버리지 않고 모아 둔다. 언젠가 쓸 데가 있을지 모른다.’\n‘다락을 치웠다. 낮에는 위에 있고, 밤에는 내 옆에서 잔다. 위는 춥다. 요를 하나 더 샀다.’\n‘▲ 정호 옴. 하은이는 위에. 숨소리도 안 냈다. 정호는 돈을 달라고 하고 갔다.’ 같은 줄이 달마다 한 번씩, 여러 장에 걸쳐 나온다.\n‘하은이가 스물다섯이 되면 같이 경찰서에 가자고 했다. 그때는 어른이니까 아무도 그 애를 돌려보내지 못한다. 그때까지 돈을 모으면 혼자서도 살 수 있다. 그때까지만 살자.’");
+ used("t2","우편함의 전단 묶음은 손녀를 찾던 할머니의 것이 아니었다");used("t6","침대 옆에 접어 둔 요는 손님용이 아니었다");if(hasN("bk"))used("bk","스물다섯이 되면 같이 경찰서에 가자고 했다");if(hasN("tri2"))used("tri2","▲는 정호가 와서 돈을 달라고 한 날");
+ say("스물다섯. 왜 스물다섯이었는지 이제 알겠어.\n마지막 몇 장은 글씨가 크고 줄이 기울어 있다.\n‘11월 7일. 정호가 집 팔라고 했다. 안 된다고 했다. 밀었다. 거실에서 넘어졌다. 안경이 깨졌다. 하은이가 위에서 봤다. 내려오지 말라고 했다.’\n‘엉덩이가 아프다. 병원 가면 하은이가 혼자다. 조금만 더.’\n‘안경이 없으니 글씨가 안 보인다. 하은이가 밥을 한다. 잘한다.’\n그 뒤로는 빈 장이다.");
+ note("d117","일기 — 11월 7일, 정호가 할머니를 밀어 거실에서 넘어졌고 안경이 깨졌다");note("d2","일기 — 그날 밤 통화는 317에서 멈췄다. 테이프는 전화기 안, 열쇠는 노란 것");if(hasN("pain"))used("pain","11일 전 진통제와 파스는 넘어진 뒤에 산 것이었다")}
+function makeGlasses(){if(!(has("lens")&&has("gframe")))return say("맞지 않아. 짝이 될 조각이 하나 더 있어야 한다.");take("lens");take("gframe");give("glasses");const g=G();say("가방에서 안경테와 렌즈 조각을 꺼낸다. 이제 손이 떨리지 않는다.\n조각이 빈 자리에 딱 맞는다. 다리 안쪽에 안경점 스티커가 붙어 있다. ‘맞춘 날 2024. 3. — 돋보기 +3.0’. 돋보기 없이는 바늘구멍도, 글씨도 못 보는 눈이다.");
+ say(g.gave&&g.gave.diary?"할머니가 넘어지면서 깨진 거야. 거실에서. 그런데 안경테는 왜 안방 침대 밑에 있었을까.":"렌즈는 거실 소파 밑에 있었어. 일기에 쓴 대로, 거실에서 넘어졌어. 그리고 안경테는 침대 밑. 집 안에서 죽을 때까지 일주일 가까이, 아무도 새 안경을 맞춰 주지 못했어.");
+ note("gl","깨진 안경 — 렌즈 조각은 거실에, 테는 안방에. 11월 7일의 일과 맞아떨어진다");if(hasN("d117"))used("d117","렌즈와 테가 일기의 11월 7일과 맞아떨어졌다");coreSort("glasses","깨진 안경")}
+function phoneKeys(){choose([{t:"빨간 열쇠",f:()=>{say("구멍에 들어가지도 않는다.");phoneKeys()}},{t:"파란 열쇠",f:()=>{say("구멍에 들어가지도 않는다.");phoneKeys()}},{t:"노란 열쇠",f:()=>{F().tp=1;give("tape");say("찰칵. 뚜껑이 열린다. 작은 카세트 테이프 한 개. 라벨에 할머니 글씨로 ‘전화’.\n노란 건 내 것. 할머니가 자기 것이라고 적은 건 이거 하나였어.")}},{t:"그만둔다",f:()=>say("열쇠꾸러미를 넣는다.")}])}
+function playTape(){askCode(3,v=>{if(v==="317")return true;const n=+v;if(v==="000")return "오 여사의 목소리. “언니, 상추 좀 가져가.”";if(n>=80&&n<=130)return "약국. “할머니, 약 나왔어요.”";if(n>=180&&n<=230)return "모르는 남자. “고객님, 저희 은행 대출 상담…” 낚시 전화다. 할머니가 말없이 끊는다.";return "지지직하는 잡음."},()=>{const f=F();f.heard=1;
+ say("잡음 뒤에 수화기를 드는 소리.\n할머니: “여보세요.”\n정호: “어머니. 하은이 거기 있죠.”\n할머니: “없다.”\n정호: “거기 말고 갈 데가 어딘데요. 걸어서 갔을 테니까 아침이면 도착하겠네.”\n정호: “걔가 뭐라고 하든 믿지 마세요. 거짓말이에요. 제가 아빠라서, 가르치는 거예요.”\n할머니: “팔에 난 건 무슨 가르침이냐.”\n긴 침묵. 숨소리만 들린다.\n정호: “어머니. 경찰 부르면, 어머니도 끝이에요. 집도 어머니도. 내 딸이에요. 내가 데려가서 내가 가르친다고요. 내일 가겠습니다.”\n뚝. 잡음.\n카운터가 317에서 멈춘다.");
+ note("tp","테이프 — 6년 전 밤, 정호가 하은을 돌려달라고 협박한 통화. “팔에 난 건 무슨 가르침이냐.”");if(hasN("d317"))used("d317","일기의 317은 테이프 카운터였다");if(hasN("d1"))used("d1","반팔을 입지 않던 이유");
+ ceil("천장 — …….");say("천장 위에서 아무 소리도 나지 않는다. 완전히 멈춘 것처럼 조용하다. 그 밤의 목소리를 위에서도 들었을 것이다.");coreSort("tape","카세트 테이프");whenFree(call8)},"카운터 (세 자리)")}
+function call8(){say("휴대폰이 울린다. 밤 여덟 시 반.\n박 팀장: “도경아, 의뢰인한테서 전화 왔었다. 네가 뭐 사진을 찍든가 이상한 걸 물었다든가.”\n박 팀장: “내일 아침 아홉 시 인계야. 노트, 통장, 테이프 전부 의뢰인한테. 의뢰서에 그렇게 돼 있어. 무슨 뜻인지 알지?”");
+ choose([{t:"“팀장님, 이 집에 사람이 있어요.”",f:()=>{G().told=1;say("박 팀장: “…뭐?” 긴 침묵. “도경아. 나는 모르는 걸로 할게. 네가 본 거면 네가 책임져. 괜히 의뢰인 건드리지 말고. 그 사람 오늘만 회사에 전화를 세 번 했어.”");vent8()}},{t:"“알겠습니다.”",f:()=>{G().told=0;say("박 팀장: “그래. 피곤할 텐데 들어가서 자.”");vent8()}}])}
+function vent8(){setTimeout(()=>{say("전화를 끊자, 복도 쪽에서 날개 하나가 덜컥 빠지는 소리가 난다. 환풍구 틈으로 접힌 종이가 팔랑이며 떨어진다.");hNote(["다 들었어요","그 테이프 할머니가 매일 확인했어요","있는지만",G().trust>=3?"올라와도 돼요":"그 테이프 어디에 넣을 거예요"]);F().end=1;render()},60)}
+Object.assign(ROOMS,{
+r8a:{name:"안방",desc:"화장대, 돌침대. 화장대 위에 할머니의 일기장.",spots:[
+{n:"일기장 뒷부분",show:()=>!F().db,look(){const g=G();if(g.gave&&g.gave.diary)return say("화장대 위가 비어 있다. 일기장은 어제 정호가 가져갔다.");if(!has("diary"))return say("일기장은 가방에 없다.");say("붙은 페이지는 손으로 떼면 찢어질 것 같다. 김을 쐬면 풀이 녹을지도 모른다.")},use:{kettle(){if(!has("diary"))return say("일기장이 없다.");diaryBack()},hammer(){say("이걸로 뜯으면 종이가 다 찢어져.")}}},
+{n:"침대 밑",show:()=>!has("gframe")&&!has("glasses"),look(){give("gframe");say("먼지 사이에 금속 안경테. 휘어 있고, 알 하나가 빠져 있다.")}},
+{n:"화장대 (안경 맞추기)",show:()=>!has("glasses")&&!F().gm,look(){say("안경테와 렌즈 조각을 화장대 위에 올려 두면 맞춰 볼 수 있다.")},use:{lens(){makeGlasses()},gframe(){makeGlasses()}}},
+nav("부엌으로","r8k","부엌으로 간다."),nav("거실로","r8l","거실로 간다.")]},
+r8k:{name:"부엌",desc:"식은 부엌. 가스레인지 위에 알루미늄 주전자.",spots:[
+{n:"주전자",look(){if(has("kettle"))return say("물을 가득 채운 주전자.");give("kettle");say("알루미늄 주전자에 물을 받는다. 가스 불을 켜자 금세 김이 오른다.")}},
+nav("안방으로","r8a","안방으로 간다."),nav("거실로","r8l","거실로 간다.")]},
+r8l:{name:"거실",desc:"카세트 녹음 전화기. 소파.",spots:[
+{n:"소파",show:()=>!has("lens")&&!has("glasses"),look(){give("lens");say("쿠션 사이를 더듬자 유리 조각이 손끝에 걸린다. 둥글게 깎인 유리, 안경알의 반쪽이다.")}},
+{n:"거실 전화기",look(){const f=F();if(!f.tp)return say("테이프 칸 뚜껑의 작은 자물쇠.");if(f.heard)return say("카운터가 317에서 멈춰 있다.");say("전화기에 테이프를 넣는다. 카운터는 세 자리 숫자다. 맞춘 뒤 재생한다.");playTape()},use:{keys(){if(F().tp)return say("이미 열었다.");phoneKeys()}}},
+{n:"밤이 깊었다",show:()=>F().end,look(){choose([{t:"쪽지를 접어 든다 (8장 종료)",f:()=>{S.over=8;render()}}])}},
+nav("안방으로","r8a","안방으로 간다."),nav("부엌으로","r8k","부엌으로 간다.")]}});
+GOAL[8]=()=>{const f=F(),g=G();
+ if(!f.db&&has("diary"))return["a",["일기장 뒷부분의 붙은 페이지를 떼어야 한다. 손으로 떼면 찢어진다.","부엌에서 쓸 만한 것을 찾자. 김을 쐬면 풀이 녹는다.","부엌 → 주전자 → 안방의 ‘일기장 뒷부분’에 주전자를 쓰세요."]];
+ if(!f.tp)return["b",["거실 전화기의 테이프 칸을 열어야 한다.","할머니 메모: ‘노란 건 내 것.’","열쇠꾸러미 → 거실 전화기 → 노란 열쇠"]];
+ if(!f.heard)return["c",["일기에 그날 밤 통화가 어디에서 멈췄는지 적혀 있다.","일기장 마지막 장 안쪽에 비친 숫자가 있었다. (3장)","317"]];
+ if(!has("glasses")&&!f.end)return["d",["일기에 안경이 깨진 날이 있다. 깨진 조각도 어딘가 있을 것이다.","안방 침대 밑에서 주운 것과 거실 소파 밑에서 주운 것.","안방 ‘화장대 (안경 맞추기)’에 렌즈 조각이나 안경테를 쓰세요."]];
+ return["e",["밤이 깊었다.","‘밤이 깊었다’","‘밤이 깊었다’"]]};
+
+/* ================= 9장 「다락」 ================= */
+CHAP[9]={name:"다락",day:"목요일 밤",room:"r9",text:"목요일 밤 아홉 시. 도경은 작은방 붙박이장 앞에 선다. 방석 자국이 눈에 들어온다. 여섯 해 동안 할머니가 여기 앉아 위를 올려다보았을 것이다.",
+ after(){const g=G();if(g.trust>=3){F().open=1;ceil("천장 — 철컥. 위에서 걸쇠가 풀리는 소리.");say("천장판이 위로 밀려 올라가고, 나무 사다리가 조심스럽게 내려온다. 사다리 다리마다 털실을 감아 두었다. 소리가 나지 않게.\n하은(기호가 아닌 목소리로, 아주 작게): “올라오세요. 불은 켜지 마세요.”\n처음 들어 보는 목소리야. 여섯 해 동안 거의 쓰지 않은 목소리.")}else say("도경이 천장판을 두드린다. 대답이 없다.")}};
+const CORE=[["diary","할머니의 일기","할머니가 매일 밤 썼어요. 제가 자는 걸 확인하고."],["tape","카세트 테이프","그거 다시는 듣고 싶지 않아요. 그래도 버리진 마세요."],["glasses","깨진 안경","할머니가 이거 없이 일주일 가까이 있었어요. 제가 글씨를 읽어 드렸어요."],["bank","‘하은이 스물다섯’ 통장","(하은은 통장을 펴지 않고 표지만 오래 본다.) 이거는 몰랐어요."],["knit","뜨개 노트","그건 제 거예요. 할머니랑 제 거."]];
+function atticIn(){const f=F(),g=G();go("r9a","다락은 허리를 펼 수 없을 만큼 낮다. 지붕 안쪽에는 두꺼운 이불과 방석이 덧대어 있다. 환기창은 천으로 막았다. 표시등처럼 작은 건전지 램프 하나가 켜져 있다.\n요 한 채, 라디오, 헌 책 열 권, 털실 뭉치, 손바닥만 한 거울. 복도 쪽 끝에 환풍구 뒷면이 보이고, 그 앞에 방석이 하나 더 깔려 있다. 누군가 오랫동안 여기 엎드려 있었다.\n사다리 끝에 하늘색 실내화 한 짝이 놓여 있다. 뒤꿈치에 ‘235’.");
+ used("t1","현관의 작은 실내화는 손님용이 아니었다");say("하은은 램프 뒤 구석에 무릎을 안고 앉아 있다. 마른 얼굴, 뒤로 묶은 긴 검은 머리, 소매가 손등까지 오는 뜨개 스웨터. 머리에는 회색 털모자를 썼다. 방울 한쪽이 조금 느슨하다.");used("t9","폐기 상자에서 사라진 털모자는 하은이 쓰고 있었다");if(!g.forced)say("하은: “할머니 거라서요. 버리는 상자에 있어서.”")}
+function ask9(){const f=F(),g=G();f.q=f.q||{};const o=[];const mute=()=>g.forced&&f.q1;
+ if(!f.q.a)o.push({t:"“할머니의 마지막 며칠은 어땠어요?”",f:()=>{f.q.a=1;if(mute()){say("하은은 고개만 젓는다.");return next9()}f.q1=1;say("하은: “넘어지고 나서 눈이 안 보였어요. 안경이 깨져서. 제가 내려가서 밥을 했어요.”\n하은: “병원 가자고 했어요. 그럼 제가 혼자 남는다고, 조금만 더 있다가 가자고. 그러다가 아침에 안 일어났어요.”\n하은: “하루를 그냥 옆에 있었어요. 전화하면 사람들이 오고, 그 사람도 오니까. 그런데 할머니를 그렇게 둘 수는 없어서… 모자 쓰고 나갔어요. 여섯 해 만에. 구멍가게 앞 공중전화에서.”\n하은: “신고한 건 저예요.” 하은: “다음 날 새벽에 한 번 더 나갔어요. 구멍가게에. 할머니는 나가지 말라고 했는데, 냉장고에 우유가 없어서요. 할머니가 늘 사 오던 거라. 사 놓고는 못 마셨어요.”");used("t10","오 여사가 본 젊은 여자는 구경꾼이 아니었다");if(hasN("milknote"))used("milknote","“우유는 내가 사 옴”은 할머니의 글씨였다");next9()}});
+ if(!f.q.b)o.push({t:"“11월 7일에 무슨 일이 있었어요?”",f:()=>{f.q.b=1;if(mute()){say("하은은 복도 쪽 환풍구를 한 번 보고, 고개를 숙인다.");return next9()}f.q1=1;say("하은이 복도 쪽 환풍구를 본다.\n하은: “여기서 다 보여요. 거실이랑 복도. 그 사람이 집 팔라고 소리를 질렀고, 할머니가 안 된다고 했어요. 그러니까 밀었어요. 할머니가 소파 모서리에 부딪혀서 넘어졌어요.”\n하은: “그 사람은 할머니를 일으켜 주지 않고 그냥 갔어요. 저는 여기서 움직이지 못했어요. 움직이면 할머니가 더 다칠 것 같아서.”");note("h117","하은의 진술 — 11월 7일, 다락 환풍구로 정호가 할머니를 밀치는 것을 봤다");if(hasN("eye"))used("eye","환풍구 틈의 눈은 하은이었다");
+  if(g.gave&&g.gave.diary){say("하은: “할머니가 전단은 그 사람이 붙인 거라고 했어요. 밤에는 할머니 옆에서 잤어요. 위는 추워서.”");used("t2","우편함의 전단 묶음은 손녀를 찾던 할머니의 것이 아니었다");used("t6","침대 옆에 접어 둔 요는 손님용이 아니었다")}next9()}});
+ if(!f.q.c)o.push({t:"“어떻게 하고 싶어요?”",f:()=>{f.q.c=1;if(mute()){say("하은은 대답하지 않는다. 망치만 본다.");return next9()}f.q1=1;say("하은: “모르겠어요. 할머니가 스물다섯 되면 같이 경찰서 가자고 했는데. 혼자 가면 돌려보낼 것 같아요. 전단에 아빠 번호가 있잖아요.”\n하은: “그냥, 할머니 물건이 그 사람한테 가는 건 싫어요. 하나도.”\n“스물셋이에요. 이제 아무도 돌려보낼 수 없어요.”\n하은이 눈을 동그랗게 뜨고, 눈을 몇 번 깜박인다. 그 사실을 아무도 말해 준 적이 없었다.");next9()}});
+ choose(o)}
+function next9(){const f=F();if(f.q.a&&f.q.b&&f.q.c){if(G().oh6&&!G().forced)say("하은: “아까 반찬 먹었어요. 오 할머니 멸치는 짜요. 할머니도 맨날 그랬어요.” 하은이 처음으로 아주 조금 웃는다.");f.talked=1;return visit9()}ask9()}
+function notes9(){const f=F();say("도경은 방석 자국 위에 앉는다. 십 분. 이십 분.\n천장판 틈으로 종이가 한 장씩 내려온다. 천장판은 끝내 열리지 않는다.");hNote(["할머니는 넘어지고 나서 못 일어났어요 / 그 사람이 밀었어요 / 제가 봤어요","신고한 건 저예요","내일 아침엔 없을 거예요"]);used("t10","오 여사가 본 젊은 여자는 구경꾼이 아니었다");note("h117","하은의 쪽지 — 할머니는 넘어지고 나서 못 일어났다. 그 사람이 밀었다");if(hasN("eye"))used("eye","환풍구 틈의 눈은 하은이었다");if(G().gave&&G().gave.diary){used("t2","전단은 정호가 붙인 것이었다")}f.talked=1;visit9()}
+function visit9(){const g=G(),f=F();if(g.tense<4){f.ready=1;return go("r9l","도경은 거실 바닥에 핵심 유품을 나란히 놓는다."+(g.up?" 하은이 옆에 앉아 있다.":""))}
+ setTimeout(()=>{ceil("마당 — 자갈 밟는 소리. 한 사람이다.");say("밤 열한 시. 대문이 열린다. 도경은 열어 주지 않았다. 정호에게는 새로 깎은 열쇠가 있다.");
+  if(g.trust>=3){say("하은은 소리 없이 사다리를 걷어 올리고 천장판을 닫는다. 도경은 현관으로 나간다.\n정호: “불이 켜져 있길래요. 이 시간까지 일하세요?”");choose([{t:"“내일 아침까지 끝내려고요. 분류가 다 끝났어요.”",f:()=>{say("정호가 도경의 어깨 너머로 복도를 본다. 작은방 문은 닫혀 있다.\n정호: “그럼 내일 아홉 시에 뵙죠. 다락은 제가 직접 열어 볼게요.” 정호가 돌아선다.");f.ready=1;go("r9l","도경은 거실 바닥에 핵심 유품을 나란히 놓는다. 하은이 조용히 내려와 옆에 앉는다.")}},{t:"“의뢰인이라도 밤에 현장에 들어오시면 안 됩니다.”",f:()=>{say("정호: “우리 어머니 집이에요.” 그래도 정호는 현관 턱을 넘지 않는다. 잠시 도경을 보다가, 웃고 돌아선다.");f.ready=1;go("r9l","도경은 거실 바닥에 핵심 유품을 나란히 놓는다. 하은이 조용히 내려와 옆에 앉는다.")}}])}
+  else{g.known=1;say("하은은 도경을 믿지 못한 채 다락 안으로 물러난다. 천장판이 다 닫히지 않는다.\n정호는 대답도 기다리지 않고 복도로 들어온다. 작은방 문 앞에서 멈춘다. 사다리 끝이 천장판 틈에 걸려 있다.\n정호: “…하은아.”\n대답이 없다. 정호는 더 올라가지 않는다. 천천히 도경을 돌아본다.\n정호: “내일 아홉 시에 뵙죠. 상자는 현관에 두고 가세요. 수고비는 두 배로 드릴게요.”");f.ready=1;g.up=0;go("r9l","도경은 거실 바닥에 핵심 유품을 나란히 놓는다. 손이 떨린다.")}},80)}
+/* 최종 분류 (6장의 스냅샷 대신, 이 화면 직전에 자동 저장) */
+function openFinal(){const g=G();if(!g.snap){g.snap=null;g.snap=JSON.stringify(S)}let cur=null;
+ openPanel({draw(el){const it=CORE.filter(c=>has(c[0])||g.box[c[0]]);
+  el.innerHTML='<div class="lbl">최종 분류 — 핵심 유품을 상자에 담는다. 정호에게 직접 내준 것은 바꿀 수 없다. 확정하면 내일 아침까지 다시 열 수 없다.</div><table class="res">'+it.map(c=>{const b=g.box[c[0]],lock=g.gave&&g.gave[c[0]];return `<tr><td><b>${c[1]}</b></td><td>${lock?'<span class="mut">유족에게 (내줌)</span>':["fam","trash","police","keep"].map(x=>`<button class="btn${b===x?" sel":""}" data-i="${c[0]}" data-b="${x}">${BOXN[x]}</button>`).join(" ")}</td></tr>`}).join("")+'</table><p class="q">유족에게 — 내일 아침 정호의 손에 / 폐기 — 수거 트럭으로 / 경찰 제출 — 도경이 직접 경찰서에 / 보관 — 회사 창고에, 주인이 찾으러 올 때까지</p><div class="row"><button class="btn" id="fok">분류를 확정한다</button><button class="btn" id="fx">닫기</button></div>';
+  $("fx").onclick=closePanel;$("fok").onclick=()=>{S.from=S.log.length;const miss=it.filter(c=>!g.box[c[0]]);if(miss.length)return say("아직 담지 않은 유품이 있다 — "+miss.map(c=>c[1]).join(", "));PANEL=null;seal9()};
+  el.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{const i=b.dataset.i,x=b.dataset.b;g.box[i]=x;(g.bn=g.bn||{})[i]=CORE.find(c=>c[0]===i)[1];S.from=S.log.length;if(g.up)say("하은: “"+CORE.find(c=>c[0]===i)[2]+"”");else render()})}})}
+function seal9(){const g=G(),b=g.box;CORE.forEach(c=>{if(b[c[0]])take(c[0])});say("분류를 확정하자 상자 네 개에 테이프가 붙는다.");const pol=Object.keys(b).some(k=>CORE.some(c=>c[0]===k)&&b[k]==="police");
+ if(g.up&&pol)say("하은: “내일 같이 가요? 경찰서.”");else if(g.up&&!pol&&b.bank==="keep")say("하은: “그럼 저는 어디로 가요?”\n“여기만 아니면 돼요. 오늘 밤에 나가요. 제 차로.”");F().end=1;render()}
+Object.assign(ROOMS,{
+r9:{name:"작은방",desc:"붙박이장 앞, 방석 자국. 천장판.",spots:[
+{n:"사다리를 오른다",show:()=>F().open&&!F().talked,look(){G().up=1;atticIn()}},
+{n:"망치로 천장판을 연다",show:()=>!F().open&&!F().talked&&has("hammer"),look(){const g=G();g.forced=1;trust("zero");say("나무가 갈라지는 소리가 집 전체에 울린다. 걸쇠가 튀어 나간다. 위에서 짧은 비명이 들렸다가 멈춘다.\n다락 구석에서 하은이 망치를 든 도경의 손을 본다. 그 눈은 도경이 아니라 망치를 보고 있다.\n…내가 무슨 짓을 한 거지.");g.up=0;atticIn()}},
+{n:"천장판 아래에 앉아 기다린다",show:()=>!F().open&&!F().talked,look(){notes9()}}]},
+r9a:{name:"다락",desc:"허리를 펼 수 없을 만큼 낮은 다락. 건전지 램프 하나.",spots:[
+{n:"하은",person:1,show:()=>!F().talked,look(){ask9()}}]},
+r9l:{name:"거실 — 최종 분류",desc:"거실 바닥에 핵심 유품을 나란히 놓았다.",spots:[
+{n:"안방 장롱",show:()=>!has("bank")&&!G().box.bank,look(){give("bank");say("장롱 맨 아래 서랍, 양말 뭉치 밑에 통장 하나. ‘하은이 스물다섯’.")}},
+{n:"최종 분류",show:()=>!F().end,look(){openFinal()}},
+{n:"밤을 보낸다",show:()=>F().end,look(){choose([{t:"상자를 현관에 둔다 (9장 종료)",f:()=>{S.over=9;render()}},{t:"분류를 다시 본다",f:()=>say("테이프는 이미 붙였다.")}])}}]}});
+GOAL[9]=()=>{const f=F(),g=G();
+ if(!f.talked)return f.open?["a",["하은이 천장판을 열었다.","‘사다리를 오른다’ 뒤 하은에게 세 가지를 물어보세요.","질문 세 개를 모두 고르세요."]]:["a",["천장판은 열리지 않는다.","망치로 열 수도, 기다릴 수도 있다. 망치는 하은을 겁먹게 한다.","‘천장판 아래에 앉아 기다린다’"]];
+ if(!f.end)return["b",["핵심 유품을 상자에 담자.","유족에게 넣은 것은 정호에게 간다. 정호를 처벌하려면 증거는 경찰에, 하은의 것은 보관에.","일기·테이프·안경 → 경찰 제출, 통장·뜨개 노트 → 보관"]];
+ return["c",["밤이 깊었다.","‘밤을 보낸다’","‘밤을 보낸다’"]]};
+
+/* ================= 10장 「인계」 ================= */
+CHAP[10]={name:"인계",day:"금요일 아침",room:"r10",text:"금요일 아침 여덟 시 반. 밤새 눈이 조금 왔다. 마당 자갈 위가 하얗다. 아무의 발자국도 없다.",
+ after(){const b=G().box,pol=Object.values(b).includes("police");say("현관에는 테이프를 붙인 상자들이 줄지어 있다. ‘유족에게’, ‘폐기’, ‘보관’."+(pol?" 경찰 제출 상자는 현관에 없다. 도경의 차 뒷자리에 있다.":"")+"\n집은 이틀 전보다 훨씬 비었다. 벽에 걸려 있던 달력도, 장롱 속 겨울옷도, 건조대의 수저도 없다.");
+ msg(G().told?"나는 모르는 거다. 근데 혹시 경찰 갈 거면 회사 이름은 당당하게 대도 된다. 현장 사진이랑 작업 일지도 갖고 가. — 박 팀장":"인계 끝나면 보고해. 수고했다. — 박 팀장")}};
+function judge(){const g=G(),b=g.box;const P=k=>b[k]==="police";
+ if(g.known)return 3;
+ if(P("diary")&&P("tape")&&P("glasses")&&g.trust>=5&&traces()>=8)return 6;
+ if(P("diary")&&P("tape")&&g.trust>=3)return 1;
+ if(P("diary")&&P("tape"))return 2;
+ if(b.diary==="fam"||b.knit==="fam")return 3;
+ if(!Object.keys(b).some(k=>CORE.some(c=>c[0]===k)&&b[k]==="police")&&b.bank==="keep"&&g.trust>=3)return 5;
+ return 4}
+function nine(){ceil("마당 — 자갈 밟는 소리. 눈이 눌리는 소리가 섞여 있다.");say("정호는 오늘도 회색 양복에 검은 장우산을 들었다. 눈이 오는데도 우산은 펴지 않았다.\n정호: “수고 많으셨습니다. 우리 어머니 집 이제 다 정리됐네요.”\n정호의 시선이 상자들을 훑는다. ‘유족에게’ 상자를 두드리고, 뚜껑을 연다.");
+ const n=judge();if(n!==3)return setTimeout(()=>finish(n),60);const g=G();
+ say(g.known?"정호는 상자를 열어 보지도 않는다. “어제는 실례했어요. 이제 가 보셔도 됩니다.”":"정호는 상자에서 노트를 꺼내 들고 오래 넘겨 본다. 한 곳에서 손이 멈춘다. 그리고 천장을 올려다본다. “수고하셨어요. 이제 가 보셔도 됩니다. 여기서부터는 제가 정리할게요.”");
+ say("정호가 봉투를 내민다. 두툼하다.\n정호: “수고비예요. 이제 다 정리됐네요.”");choose([{t:"봉투를 받는다.",f:()=>{g.env=1;finish(3)}},{t:"받지 않는다.",f:()=>{g.env=0;say("정호는 봉투를 현관 상자 위에 올려 둔다.");finish(3)}}])}
+Object.assign(ROOMS,{
+r10:{name:"현관",desc:"테이프를 붙인 상자들. 눈 덮인 마당.",spots:[
+{n:"아홉 시를 기다린다",show:()=>!F().nine,look(){F().nine=1;nine()}}]}});
+GOAL[10]=()=>["a",["정호가 상자를 받으러 온다.","‘아홉 시를 기다린다’","‘아홉 시를 기다린다’"]];
+
+/* ---------- 엔딩 ---------- */
+function finish(n){G().end=n;markEnd(n);S.over="E"+n;render()}
+const EN=(tag,lines,qs,btn)=>`<p><span class="tag">${tag}</span></p>${lines.map(x=>`<p>${x}</p>`).join("")}${qs.length?`<p class="q">${qs.map(x=>"· "+x).join("<br>")}</p>`:""}<div class="row">${btn}<button class="btn" data-act="back">돌아가기</button></div>`;
+const NEXT=n=>`<button class="btn" data-act="c${n}">${n}장 시작</button>`;
+const OK=b=>b?'<span class="okc">회수</span>':'<span class="noc">놓침</span>';
+const TN={t1:"작은 실내화(235)",t2:"실종 전단 묶음",t3:"이틀 전 산 우유",t4:"수저 두 벌",t5:"털실·생리대",t6:"접힌 요 한 채",t7:"천장의 발소리",t8:"작은 빨래",t9:"사라진 털모자",t10:"공중전화로 뛰어가던 여자"};
+const TW={t1:"1장 신발장 → 9장 다락에 올라가야 회수",t2:"1장 종이 묶음 → 3장 일기 자물쇠",t3:"2장 냉장고 → 2장 가계부",t4:"2장 건조대 → 5장 싱크",t5:"2장 가계부 → 6장 하은의 쪽지",t6:"3장 침대 → 8장 일기 뒷부분",t7:"4장 작은방 → 4장 사진 비교",t8:"4장 보일러실 건조대 → 6장 하은의 쪽지",t9:"5장 폐기 상자 → 9장 다락에 올라가야 회수",t10:"2장·7장 오 여사에게 신고 이야기를 물어야 함"};
+const lvT=n=>n>=5?"완전히 믿음":n>=3?"믿음":n>=1?"조심스러움":"믿지 못함",lvJ=n=>n>=4?"매우 의심함":n>=3?"의심함":n>=1?"조금 의심함":"의심하지 않음";
+function review(){const g=G();
+ const rows=Object.keys(TN).map(k=>{const n=S.notes.find(x=>x.id===k);const u=n&&n.used;return `<tr><td>${k} ${TN[k]}</td><td>${OK(u)}</td><td class="mut">${u?"":TW[k]}</td></tr>`}).join("");
+ const cr=CORE.map(c=>`<tr><td>${c[1]}</td><td>${g.box[c[0]]?BOXN[g.box[c[0]]]:'<span class="noc">없음</span>'}</td><td class="mut">${g.gave&&g.gave[c[0]]?"3장에서 정호에게 직접 내줌":""}</td></tr>`).join("");
+ return `<table class="res">${rows}<tr><td>회수한 흔적</td><td>${traces()}/10</td><td></td></tr>${cr}<tr><td>하은의 신뢰</td><td>${lvT(g.trust)}</td><td></td></tr><tr><td>정호의 의심</td><td>${lvJ(g.tense)}</td><td class="mut">${(g.tw||[]).filter(Boolean).join(", ")}</td></tr></table>`}
+const SNAP='<button class="btn" data-act="snap">최종 분류로 돌아가기</button>';
+function endingHTML(n){const g=G();let L=[];
+ if(n===1)L=["정호가 ‘유족에게’ 상자를 뒤지는 동안, 대문 밖에 차 두 대가 선다. 하나는 경찰차다.","정호: “노트가 없네요. 테이프도.”","“아침 일곱 시에 경찰서에 냈습니다.”","정호가 도경을 본다. 예의 바른 얼굴이 천천히 풀린다. 그 아래에 있던 것은 얼굴이라기보다 계산이다.","정호: “남의 집 일에 이러시면 안 되죠.”","“저는 물건을 주인에게 돌려보내는 일을 합니다.”","경찰이 마당으로 들어온다. 정호는 장우산을 꼭 쥐고 대답한다. 목소리는 끝까지 낮다."].concat(g.kphoto?["경찰이 정호의 열쇠고리를 들어 보인다. “이 집 열쇠가 모두 있으시네요. 어머니가 돌아가신 날에도 오셨나요?”"]:[]).concat(["작은방에서 사다리가 내려오는 소리가 난다.","하은은 할머니의 털모자를 쓰고 도경의 뒤에 선다. 정호를 보지 않는다. 현관에서 하늘색 실내화를 벗고, 도경이 가방에서 꺼낸 운동화를 신는다. 크기가 맞지 않는다. 상관없다.","하은은 마당으로 나간다. 눈 위에 첫 발자국이 찍힌다.","담장 너머에서 오 여사가 입을 막고 서 있다.","<i>여섯 해 만에 밟는 마당이래. 할머니가 사진첩에 적어 둔 말이 있었지. ‘다음엔 마당에서.’ 나는 카메라를 꺼냈어. 현장 사진이 아니라는 건 회사에 말하지 않을 거야.</i>"]);
+ if(n===6)L=["정호가 ‘유족에게’ 상자를 뒤지는 동안, 대문 밖에 차 두 대가 선다. 하나는 경찰차다.","정호: “노트가 없네요. 테이프도.”","“아침 일곱 시에 경찰서에 냈습니다.”"].concat(g.kphoto?["경찰이 정호의 열쇠고리를 들어 보인다. “이 집 열쇠가 모두 있으시네요. 어머니가 돌아가신 날에도 오셨나요?”"]:[]).concat(["경찰이 비닐 봉투를 들어 보인다. 안에 깨진 안경이 들어 있다.","경찰: “임정호 씨. 11월 7일에 이 집에 오셨죠.”","정호: “한 달에 한 번씩 왔어요. 아들이니까.”","경찰: “그날 어머니가 넘어지셨고요. 그리고 그냥 가셨고요.”","정호: “누가 그런 말을…”","하은이 도경의 뒤에서 한 걸음 나선다.","하은: “제가요. 다락 환풍구에서 봤어요. 다 봤어요.”","정호가 처음으로 딸의 얼굴을 정면으로 본다. 하은은 눈을 피하지 않는다. 목소리가 떨리지만 멈추지 않는다.","그날 오후, 집 매매 계약은 이뤄지지 않는다. 구청 서류의 ‘고독사’는 일주일 뒤 ‘사망 경위 재조사’로 바뀐다.","한 달 뒤. 회사 창고에서 ‘보관’ 상자를 찾으러 온 사람이 있다. 숨어 살던 사람에서, 제 이름으로 서류에 서명하는 사람이 됐다.","그날 도경의 책상 위에 종이 한 장이 남는다. 기호가 먼저 보이고, 잠시 뒤 한글로 바뀐다.",`<span class="knit">${enc("마지막 손님이 와서 다행이에요")}</span>`,"<b>마지막 손님이 와서 다행이에요</b>","<i>할머니가 끝까지 기다린 손님은 경찰이었을까, 아니면 나 같은 사람이었을까. 마지막으로 문을 열고 들어가서, 남은 것을 제대로 본 사람. 나는 그 쪽지를 작업 일지 맨 앞장에 끼워 두었어.</i>"]);
+ if(n===2)L=["경찰차가 대문 앞에 선다. 정호는 조사를 받으러 간다. 모든 것이 그렇게 끝날 것 같았다. 하나만 빼고.","작은방에서 사다리가 내려오지 않는다.","경찰이 돌아간 뒤, 도경은 천장판을 밀어 본다. 잠겨 있지 않다. 사다리를 펴고 올라간다.","다락은 비어 있다. 요는 개어져 있고, 털실 뭉치는 절반이 없다. 환기창을 막은 천이 뜯겨 있다. 창 밑 지붕에 눈이 다 쓸려 내려간 자국이 남아 있다.","램프 옆에 뜨다 만 회색 목도리가 놓여 있다. 뜨개바늘이 아직 꽂혀 있다. 쪽지는 없다.","도경은 목도리를 ‘보관’ 상자에 넣는다. 매직으로 똑바로 쓴다. ‘주인이 찾으러 올 때까지.’","<i>정호는 벌을 받을 거야. 테이프와 일기가 있으니까. 그런데 그 사람은 그걸 모른 채 눈 위로 나갔어. 나를 믿지 못해서. 나는 너무 늦게 문을 두드렸고, 너무 일찍 문을 열려고 했어.</i>"];
+ if(n===3)L=["대문을 나서며 도경은 돌아본다. 정호가 현관문을 닫는다. 철컥. 안에서 잠그는 소리.","집은 조용하다. 천장도 조용하다.","그날 오후 매매 계약은 예정대로 끝난다. 도경은 다음 주 그 동네를 지나가다 담장 너머를 본다. 지붕 밑 환기창이 널빤지로 막혀 있다. 밖에서 못을 박았다.","<i>제자리에 돌려놓았어. 의뢰서대로. 서류와 통장과 노트는 전부 유족에게. 나머지는 전부 폐기. 그 집에서 유족에게 간 것 중에는, 사람이 하나 있었어.</i>"];
+ if(n===4){const pol=Object.keys(g.box).some(k=>CORE.some(c=>c[0]===k)&&g.box[k]==="police");L=["정호는 ‘유족에게’ 상자를 뒤지다 멈춘다. 찾던 것은 없다. 대신 ‘폐기’ 상자 뚜껑이 열려 있고, 수거 트럭이 이미 대문 앞에 와 있다.","정호: “노트가 없네요. 테이프도.”","정호의 어깨에서 힘이 빠진다. 안도하는 사람의 얼굴이다.","정호: “잘하셨어요. 우리 어머니도 그걸 바라셨을 거예요.”","수거 트럭이 상자를 싣는다. 폐기 상자에 담긴 할머니의 물건들이 폐기물 더미 속으로 들어간다."+(pol?" 경찰 제출 상자에 담은 것만으로는 경찰이 사건을 열지 않았다. 일기와 테이프가 함께 있어야 했다.":""),"그날 오후 집은 팔린다. 다락은 열리지 않는다. 매수자는 다락에 관심이 없었다.","석 달 뒤.","새 가족이 이사를 왔다. 거실에 새 소파가 들어오고, 보일러는 가스로 바뀌었다. 작은방은 일곱 살 아이의 방이 됐다.","밤. 아이가 이불 속에서 천장을 올려다본다.",'<span class="ceil">천장 — 톡. …톡.</span>',"아이: “엄마. 천장에 누가 있어.”","엄마: “옛날 집이라 그래. 쥐겠지. 자.”","불이 꺼진다.","아침, 식탁의 우유가 조금 줄어 있다. 아무도 알아채지 못한다."]}
+ if(n===5)L=["금요일 새벽 네 시. 도경의 차가 대문 앞에서 시동을 켜지 않고 기다린다.","하은은 할머니의 털모자와 도경의 작업 점퍼를 입었다. 가방은 하나다. 뜨다 만 목도리, 그리고 보관 상자에서 꺼낸 ‘하은이 스물다섯’ 통장.","하은은 대문 앞에서 한 번 돌아본다. 불 꺼진 창 다섯 개.","하은: “할머니한테 인사를 못 했어요.”","“나중에 해요. 여기 말고, 할머니가 계신 데에서.”","아홉 시. 정호는 상자를 뒤지고, 작은방 붙박이장을 직접 연다. 천장판은 잠겨 있지 않다. 정호는 한참 동안 다락에서 내려오지 않는다.","정호: “여기 뭐 없었어요?”","“요 한 채랑 털실이었어요. 폐기했습니다.”","정호는 더 묻지 않는다. 그날 오후 집은 팔린다. 정호는 아무 벌도 받지 않는다. 테이프와 일기가 어느 상자에 있든, 그것이 어느 경찰서에도 가지 않았다.","반년 뒤. 회사 우편함에 도경 앞으로 엽서가 한 장 온다. 우체국 도장은 바다가 있는 남쪽 도시의 것이다. 보낸 사람 이름은 없다. 뒷면에는 글자 대신 기호가 한 줄 있다.",`<span class="knit">${enc("마당 있는 집에 살아요")}</span>`,"도경은 서랍에서 표를 꺼내지 않는다. 이제는 외운다.","<b>마당 있는 집에 살아요</b>","<i>그 사람은 아무 벌도 받지 않았어. 나는 그걸 알고 골랐고, 아마 다시 골라도 많이 망설일 거야. 그래도 하나는 분명해. 스물다섯이 되는 날, 그 사람은 저 통장을 제 이름으로 찾을 거야.</i>"];
+ return `<p><span class="tag">ENDING ${n} — ${ENDINGS[n-1]}</span></p><img class="eimg" src="img/e${n}.webp" alt="" onerror="this.remove()">${L.map(x=>`<p>${x}</p>`).join("")}<div class="lbl">결산</div>${review()}<div class="row"><button class="btn" data-act="gal">엔딩 도감</button>${g.snap?SNAP:""}<button class="btn" data-act="again">처음부터</button></div>`}
+const CHEND={
+1:()=>{const f=S.f;return EN("1장 종료",["누가 봐도 혼자 사는 할머니의 집이었어.","그런데 현관의 그 작은 실내화는 누가 신던 걸까."+(hasN("newkey")?" 그리고 이 집 열쇠는, 누가 새로 깎아 간 걸까?":"")],[],NEXT(2))},
+2:()=>EN("2장 종료",["혼자 사는 사람의 부엌이 아니었어. 그릇은 두 개, 수저도 두 벌, 쌀은 두 사람 몫.","그리고 할머니가 돌아가신 뒤에도, 누군가 이 집에 우유를 사 들고 왔어."],["그 사람은 지금 어디에 있을까?"],NEXT(3)),
+3:()=>EN("3장 종료",["일기 속 할머니는 손녀가 반팔을 입지 않는다고 적었어.","그 손녀는 여섯 해 전에 사라졌고, 할머니는 손녀가 스물다섯이 될 날을 기다리며 매달 돈을 모았어."],["사라진 아이를 위해서라면, 왜 스물다섯이었을까?"],NEXT(4)),
+4:()=>EN("4장 종료",["사진을 찍을 때는 분명히 아무도 없었어.","할머니는 나흘 전에 죽었고, 보일러는 아직 돌고, 빨래는 오늘 아침에 널렸어."],["저 천장 위의 사람은 언제부터 거기 있었을까?"],NEXT(5)),
+5:()=>EN("5장 종료",["어제 내가 치운 걸 그 사람은 다시 놓아 두거나 가져갔어. 그리고 처음으로 나한테 물었어. 누구냐고."],["나는 뭐라고 대답해야 할까. 정리하러 온 사람? 그 사람의 아버지가 보낸 사람?"],NEXT(6)),
+6:()=>EN("6장 종료",["그 사람은 여섯 해 동안 보일러실에만 빨래를 널었대. 아버지가 들어오지 않는 곳이라서.","그런데 오늘 세 시에 올 그 아버지가, 보일러실을 콕 집어 말했어."],[],NEXT(7)),
+7:()=>EN("7장 종료",["그 사람은 어머니 이야기를 할 때보다 딸 이야기를 할 때 더 조용해졌어. 찾아야 한다고 했지."],["난 그 말이 왜 그렇게 무서웠을까."],NEXT(8)),
+8:()=>EN("8장 종료",["여섯 해 전 그 밤에도, 열흘 전 거실에서도, 그 사람은 위에서 듣고 있었어.","내일 아침 아홉 시면 이 집의 물건은 전부 주인에게 돌아간다."],["그런데 이 집의 주인은 누구지?"],NEXT(9)),
+9:()=>EN("9장 종료",["여섯 해 동안 이 집에는 두 사람이 살았어. 한 사람은 죽었고, 한 사람은 남았어."],["내일 아침, 남은 사람에게 무엇이 돌아갈까?"],NEXT(10))};
+function endHTML(k){
+ if(typeof k==="number"&&CHEND[k])return CHEND[k]();
+ if(typeof k==="string"&&k[0]==="E")return endingHTML(+k.slice(1));
+ if(k==="gal"){const got=gotEnd();return `<p><span class="tag">엔딩 도감</span></p><p class="mut">엔딩 6종 (숨은 엔딩 1개 포함). 본 엔딩만 이름이 공개됩니다.</p><div class="slots">${ENDINGS.map((n,i)=>`<div class="${got.includes(i+1)?"got":""}">엔딩 ${i+1}<br><b>${got.includes(i+1)?n:"???"}</b></div>`).join("")}</div><div class="row"><button class="btn" data-act="${S&&S.lastOver?"ret":"close"}">${S&&S.lastOver?"돌아가기":"닫기"}</button></div>`}
+ return ""}
+
+/* ---------- 3단계 힌트 ---------- */
+function goal(){const f=GOAL[S.ch];return f?f():["x",["","",""]]}
+function hint(){const g=goal();if(S.hk!==g[0]){S.hk=g[0];S.hl=0}const lv=Math.min(S.hl,2);S.hl=lv+1;S.from=S.log.length;sys("힌트 "+(lv+1)+"/3 — "+g[1][lv]);render()}
+
+/* ---------- 장면 이미지 (그림이 준비되면 img/에 넣는다) ---------- */
+const SCENE={r1g:"r1g",r1h:"r1h",r1l:"r1l",r2k:"r2k",r3:"r3",r4s:"r4s",r4b:"r4b",r4c:"r4c",r5h:"r1h",r5l:"r1l",r5k:"r2k",r6:"r6",r7:"r7",r8a:"r3n",r8k:"r2k",r8l:"r1ln",r9:"r9",r9a:"r9a",r9l:"r1l",r10:"r10"};
+function sceneImg(){const k=SCENE[S.room],im=$("scene"),bg=$("bg");if(!k){im.hidden=true;bg.style.opacity=0;return}
+ const u="img/"+k+".webp";if(im.dataset.k!==k){im.dataset.k=k;im.dataset.bad="";im.onerror=()=>{im.dataset.bad=1;im.hidden=true;bg.style.opacity=0};im.onload=()=>{bg.style.backgroundImage='url("'+u+'")';bg.style.opacity=1;im.hidden=false};im.src=u}
+ if(!im.dataset.bad&&im.complete&&im.naturalWidth)im.hidden=false}
+
+/* ---------- 렌더링 ---------- */
+const THEME=c=>S.over==="E4"?"t4":(c===4||c===7)?"t2":(c===8||c===9)?"t4":"";
+function render(){if(!S)return;const R=ROOMS[S.room];sceneImg();
+ ["t2","t3","t4"].forEach(t=>document.body.classList.toggle(t,THEME(S.ch)===t));
+ $("htitle").textContent="남은 사람 — "+S.ch+"장 「"+CHAP[S.ch].name+"」";
+ $("hsub").textContent=CHAP[S.ch].day+(S.time?" · "+S.time:"");
+ const g=goal();$("hintb").textContent=S.hk===g[0]&&S.hl?"힌트 ("+Math.min(S.hl+1,3)+"/3)":"힌트";
+ $("place").textContent=R.name;$("desc").textContent=R.desc;
+ const lg=$("log");lg.innerHTML="";S.log.forEach((t,i)=>{const p=document.createElement("p");if(i>=S.from)p.classList.add("new");
+  if(t[0]==="§"){p.classList.add("sys");p.textContent="▸ "+t.slice(1)}
+  else if(t[0]==="✉"){p.className="msg"+(i>=S.from?" new":"");p.textContent=t.slice(1)}
+  else if(t[0]==="‹"){p.classList.add("ceil");p.textContent=t.slice(1)}
+  else if(t[0]==="「"){p.classList.add("knit");p.textContent=t.slice(1)}
+  else if(t[0]==="°"){p.classList.add("faint");p.textContent=t.slice(1)}
+  else p.textContent=t;lg.appendChild(p)});lg.scrollTop=lg.scrollHeight;
+ const sp=$("spots"),mv=$("moves");sp.innerHTML="";mv.innerHTML="";R.spots.filter(h=>!h.show||h.show()).forEach(h=>{const b=document.createElement("button");b.textContent=h.n;b.onclick=()=>click(h);(h.nav?mv:sp).appendChild(b)});
+ $("mw").style.display=mv.children.length?"":"none";$("acts").querySelector(".lbl").style.display=sp.children.length?"":"none";
+ const iv=$("inv");iv.innerHTML="";if(!S.inv.length)iv.innerHTML='<span class="mut">비어 있음</span>';S.inv.forEach(id=>{const b=document.createElement("button");b.className="chip"+(S.sel===id?" sel":"");b.textContent=iname(id);b.onclick=()=>pick(id);iv.appendChild(b)});
+ const nl=$("notes");nl.innerHTML="";S.notes.forEach(n=>{const li=document.createElement("li"),b=document.createElement("button");b.className=S.sel==="n:"+n.id?"sel":"";b.textContent=n.t;if(n.used){const s=document.createElement("span");s.className="used";s.textContent="회수됨";b.appendChild(s);if(n.then){const t=document.createElement("span");t.className="then";t.textContent="→ "+n.then;b.appendChild(t)}}b.onclick=()=>pickN(n.id);li.appendChild(b);nl.appendChild(li)});$("nc").textContent="("+S.notes.length+")";
+ const bv=$("boxv"),G_=G(),bn=G_.bn||{};const keys=["fam","trash","keep"].concat(policeOn()?["police"]:[]);
+ bv.innerHTML=keys.map(k=>{const its=Object.keys(G_.box).filter(i=>G_.box[i]===k).map(i=>esc(bn[i]||i));return `<div class="bx"><b>${BOXN[k]}</b>${its.length?its.join("<br>"):'<span class="mut">비어 있음</span>'}</div>`}).join("");
+ $("bd").style.display=Object.keys(G_.box).length?"":"none";
+ const sb=$("selbar");if(S.sel){const isN=S.sel.startsWith("n:"),nm=isN?"단서: "+S.notes.find(n=>"n:"+n.id===S.sel).t.split(" — ")[0]:iname(S.sel);sb.textContent="선택 중 — "+nm+" · "+(isN?"제시할 인물을 누르세요":"사용할 곳을 누르세요");sb.classList.add("on")}else sb.classList.remove("on");
+ const cp=$("codep");cp.classList.toggle("on",!!CODE);
+ if(CODE){$("codeh").textContent=CODE.h||"";const bx=$("codebox");if(!$("codein")){bx.innerHTML='<input id="codein" autocomplete="off"><button class="btn" id="codeb">입력</button> <button class="btn" id="codex">닫기</button>';$("codeb").onclick=codeSubmit;$("codein").onkeydown=e=>{if(e.key==="Enter")codeSubmit()};$("codex").onclick=()=>{CODE=null;render()}}$("codein").maxLength=CODE.len;$("codein").inputMode=CODE.inp||"numeric"}else $("codebox").innerHTML="";
+ const op=$("ordp");op.classList.toggle("on",!!PANEL);if(PANEL)PANEL.draw(op);else op.innerHTML="";
+ $("acts").style.display=CH?"none":"";const ch=$("chp");ch.innerHTML="";ch.classList.toggle("on",!!CH);if(CH)CH.forEach(o=>{const b=document.createElement("button");b.className="btn";b.textContent=o.t;b.onclick=()=>{S.from=S.log.length;CH=null;o.f()};ch.appendChild(b)});
+ $("endv").classList.toggle("on",!!S.over);if(S.over){RCQ=[];$("rc").classList.remove("show");$("chill").classList.remove("show");$("ceil").classList.remove("on");$("endc").innerHTML=endHTML(S.over);$("endv").scrollTop=0}
+ keptCheck();save()}
+function click(h){S.from=S.log.length;const s=S.sel;S.sel=null;CODE=null;PANEL=null;
+ if(s&&!h.nav){if(s.startsWith("n:")){const id=s.slice(2);if(h.pres&&h.pres[id])return h.pres[id]();return say(h.person?"그 이야기를 꺼내 봤지만 별 반응이 없다.":"단서는 사람에게 제시할 수 있다.")}const u=h.use&&h.use[s];if(u)return u();return say("“"+iname(s)+"”은(는) 여기에 쓸 수 없다.")}
+ h.look()}
+function pick(id){S.from=S.log.length;S.sel=S.sel===id?null:id;if(S.sel)say("“"+iname(id)+"” — "+idesc(id));else render()}
+function pickN(id){S.from=S.log.length;S.sel=S.sel==="n:"+id?null:"n:"+id;render()}
+
+/* ---------- 챕터 시작 ---------- */
+function showCard(n,after){const c=CHAP[n];$("cardtag").textContent="CHAPTER "+String(n).padStart(2,"0");$("cardname").textContent=c.name;$("cardslp").textContent=c.day;$("card").classList.add("on");$("card").onclick=()=>{$("card").classList.remove("on");after()}}
+function startCh(n){const c=CHAP[n];S.ch=n;S.over=0;S.room=c.room;S.f={};S.sel=null;CODE=null;PANEL=null;CH=null;S.log=[];S.from=0;S.time="";S.hk="";S.hl=0;
+ render();showCard(n,()=>{say(c.text);if(c.after)c.after();const R=ROOMS[c.room];if(R.enter)R.enter()})}
+
+/* ---------- 시작 ---------- */
+function begin(s){S=s;CODE=null;PANEL=null;CH=null;$("title").classList.remove("on");if(!S.log.length&&!S.over){startCh(S.ch||1)}else render()}
+$("start").onclick=()=>begin(fresh());
+$("cont").onclick=()=>{const l=load();if(l)begin(l)};
+$("gal").onclick=()=>{$("title").classList.remove("on");$("endv").classList.add("on");$("endc").innerHTML=endHTML("gal")};
+$("reset").onclick=()=>{CH=[{t:"처음부터 다시 시작한다",f:()=>begin(fresh())},{t:"취소",f:()=>render()}];render()};
+$("hintb").onclick=()=>{if(S)hint()};
+$("endc").onclick=e=>{const a=e.target.dataset&&e.target.dataset.act;if(!a)return;
+ if(/^c\d+$/.test(a)){S.over=0;startCh(+a.slice(1))}
+ else if(a==="back"){S.over=0;render()}
+ else if(a==="gal"){if(S&&S.over){S.lastOver=S.over;S.over="gal";render()}else $("endc").innerHTML=endHTML("gal")}
+ else if(a==="ret"){S.over=S.lastOver;S.lastOver=null;render()}
+ else if(a==="close"){$("endv").classList.remove("on");$("title").classList.add("on");showKeptStats()}
+ else if(a==="snap"){const sn=G().snap;if(sn){const s=JSON.parse(sn);s.g.snap=sn;s.over=0;s.from=s.log.length;begin(s)}}
+ else if(a==="again")begin(fresh())};
+if(load())$("cont").style.display="";
+showKeptStats();
+
+</script></body></html>
