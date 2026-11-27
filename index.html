@@ -243,7 +243,7 @@ function keptCheck(){if(!S)return;const g=G();if(!g.run)g.run=Date.now().toStrin
  const ids=keptLoad(g.run),add=Object.keys(g.box).filter(k=>g.box[k]==="keep"&&!ids.includes(k));
  if(!add.length)return;add.forEach(k=>{ids.push(k);fbInc(1)});keptSave(g.run,ids)}
 async function showKeptStats(){const el=$("kstat");if(!el)return;el.style.display="none";
- const all=await fbGet();if(all&&all>0){el.innerHTML='지금까지 ‘보관’ 상자에 담긴 물건 <b>'+all.toLocaleString("ko-KR")+'개</b>';el.style.display=""}}
+ const all=await fbGet();if(all&&all>0){el.innerHTML='지금까지 보관한 물건 <b>'+all.toLocaleString("ko-KR")+'개</b>';el.style.display=""}}
 
 /* ================= 1장 「의뢰」 ================= */
 const GOAL={};
